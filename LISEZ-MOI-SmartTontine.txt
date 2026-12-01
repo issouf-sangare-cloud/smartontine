@@ -1,0 +1,41 @@
+SMARTTONTINE PRO — INSTALLATION GITHUB PAGES + SUPABASE
+
+1) GITHUB PAGES
+- Remplacer le fichier index.html du dépôt par celui fourni dans ce pack.
+- Ajouter/remplacer sw.js, manifest.webmanifest et icon-192.png à la racine.
+- Conserver les autres fichiers existants qui ne sont pas remplacés.
+- Attendre la publication GitHub Pages puis ouvrir le site en HTTPS.
+- Si l'application était déjà installée, fermer/réouvrir ou actualiser pour récupérer le nouveau service worker.
+
+2) MODE LOCAL
+- Sans URL/clé/espace Supabase et sans compte connecté, l'application fonctionne comme avant.
+- Les données sont conservées dans le stockage du navigateur de chaque appareil.
+- Exporter régulièrement une sauvegarde JSON.
+
+3) SUPABASE
+- Dans SQL Editor, exécuter supabase-smarttontine.sql une fois.
+- Dans Authentication > Users, créer le compte admin.
+- Copier l'UUID de l'utilisateur.
+- Générer un UUID pour l'espace (par exemple dans SQL Editor : select gen_random_uuid();).
+- Dans SQL Editor, associer l'utilisateur :
+  insert into public.smarttontine_access(workspace_id,user_id,role)
+  values ('UUID_ESPACE','UUID_UTILISATEUR','admin');
+- Pour chaque trésorier, créer son utilisateur Auth puis insérer une ligne avec le même workspace_id et role 'tresorier'.
+- Dans SmartTontine > Réglages > Synchronisation multi-téléphones, saisir :
+  URL du projet, clé publique anon/publishable et UUID de l'espace.
+- Se connecter avec le compte autorisé.
+
+4) PREMIÈRE SYNCHRONISATION
+- Si le serveur est vide, les données locales sont envoyées.
+- Si le serveur contient déjà des données et l'appareil aussi, l'application ne choisit pas à votre place : utilisez "Récupérer du serveur" ou faites une sauvegarde puis synchronisez selon la version à conserver.
+- Les conflits de version sont signalés ; aucun écrasement automatique silencieux n'est effectué.
+- Synchronisation automatique périodique lorsque l'application est ouverte et connectée (intervalle 30 secondes), plus à la reconnexion réseau.
+- Ce pack utilise une synchronisation périodique REST, pas encore une diffusion instantanée WebSocket.
+
+SÉCURITÉ
+- N'insérez jamais la clé service_role dans l'application.
+- Utilisez uniquement la clé publique anon/publishable et gardez RLS activé.
+- Le mot de passe n'est pas conservé dans SmartTontine ; le jeton de session l'est dans le stockage local du navigateur.
+- La synchronisation partage les données de la base SmartTontine (tontines, membres, paiements, historique) entre les comptes autorisés.
+- Le code PIN local reste propre à l'appareil et n'est pas envoyé au serveur.
+- Faites une sauvegarde JSON avant la première synchronisation.
