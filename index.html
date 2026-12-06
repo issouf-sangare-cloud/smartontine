@@ -337,6 +337,70 @@ body[data-theme="dark"] .hero-card .pill.late{background:#ffe4e7;color:#a1263b}
 .brand-lockup p{margin:2px 0 0;font-size:.78rem;opacity:.82}
 @media(max-width:480px){.brand-logo{width:43px;height:43px}.brand-lockup{gap:10px}}
 
+
+/* ===== Refonte 2 : palette du logo (vert, or, bleu), thèmes corrigés ===== */
+body:not(#_){--bg:#f2f5f1;--card:#fff;--field:#fff;--ink:#14231b;--muted:#59675e;--green:#0a7a4b;--on:#fff;--soft:#e3f2e9;--line:#d9e3dc;--deep:#0a3d2a;--gold:#f2a81d;--red:#b3261e;--redsoft:#fbe9e7;--amber:#8a5700;--ambsoft:#fdf0d5;--toast:#14231b;--toastfg:#fff}
+body[data-theme="blue"]:not(#_){--bg:#f1f4fa;--green:#1d4fb8;--soft:#e5edfb;--line:#d6dfef;--deep:#0f2d6e;--ink:#131c2e;--muted:#566177}
+body[data-theme="violet"]:not(#_){--bg:#f5f2fa;--green:#6a3fa6;--soft:#eee7f9;--line:#ded5ee;--deep:#37205f;--ink:#1c1530;--muted:#625a78}
+body[data-theme="orange"]:not(#_){--bg:#faf5ef;--green:#a8520f;--soft:#fdebd9;--line:#ecdccb;--deep:#5e2d06;--ink:#2a1c10;--muted:#6f6052}
+body[data-theme="dark"]:not(#_){--bg:#0e1814;--card:#16231d;--field:#0b1410;--ink:#eaf2ed;--muted:#a9b9af;--green:#4cc88b;--on:#04140c;--soft:#1d3a2d;--line:#28392f;--deep:#0b3c29;--gold:#f6b93b;--red:#ff9b92;--redsoft:#3a1f1f;--amber:#f4c470;--ambsoft:#3b2f15;--toast:#eaf2ed;--toastfg:#0e1814}
+body:not(#_){background:var(--bg);color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+body:not(#_) header{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:none}
+body:not(#_) header h1,body:not(#_) .brand-lockup h1{color:var(--ink);font-weight:800;letter-spacing:-.025em}
+body:not(#_) header p,body:not(#_) .brand-lockup p{color:var(--muted);opacity:1}
+body:not(#_) .brand-logo{background:#fff;border:1px solid var(--line);box-shadow:none}
+body:not(#_) main{max-width:720px}
+body:not(#_) .card,body:not(#_) details.acc,body:not(#_) details.mrow,body:not(#_) details.member-card{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:none}
+body:not(#_) .card{padding:16px;margin:10px 0}
+body:not(#_) h2,body:not(#_) h3,body:not(#_) strong{color:var(--ink)}
+body:not(#_) h2{font-size:1.05rem;font-weight:750;letter-spacing:-.015em}
+body:not(#_) label,body:not(#_) .muted,body:not(#_) .hint,body:not(#_) small,body:not(#_) .stat small{color:var(--muted)}
+body:not(#_) table th{background:var(--soft);color:var(--ink)}
+body:not(#_) table td{color:var(--ink);border-color:var(--line)}
+body:not(#_) .row,body:not(#_) .member-card{border-color:var(--line)}
+body:not(#_) .stat{background:var(--soft);border:0;border-radius:12px;padding:12px}
+body:not(#_) .stat b{color:var(--green);font-size:1.1rem;letter-spacing:-.02em}
+body:not(#_) .hero-card{background:var(--deep);color:#fff;border:0;border-radius:18px;padding:20px}
+body:not(#_) .hero-card h2{color:#fff;font-size:1.15rem}
+body:not(#_) .hero-card>p,body:not(#_) .hero-card .hint,body:not(#_) .hero-card small,body:not(#_) .hero-card .stat small{color:#cfe4d8}
+body:not(#_) .hero-card .stat{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);backdrop-filter:none}
+body:not(#_) .hero-card .stat b,body:not(#_) .hero-card b{color:#ffd27a}
+body:not(#_) .hero-card .progress{background:rgba(255,255,255,.22);height:9px}
+body:not(#_) .hero-card .progress i{background:var(--gold)}
+body:not(#_) .hero-card .pill{background:rgba(255,255,255,.16);color:#fff}
+body:not(#_) .hero-card .pill.pending{background:#fff1cf;color:#7a4c05}
+body:not(#_) .hero-card .pill.late{background:#ffe4e1;color:#9a1f17}
+body:not(#_) input,body:not(#_) select,body:not(#_) textarea{background:var(--field);color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:12px;font-size:.95rem}
+body:not(#_) input:focus,body:not(#_) select:focus,body:not(#_) textarea:focus{outline:0;border-color:var(--green);box-shadow:0 0 0 3px var(--soft)}
+body:not(#_) input::placeholder,body:not(#_) textarea::placeholder{color:var(--muted);opacity:.8}
+body:not(#_) input[type=checkbox],body:not(#_) input[type=radio]{accent-color:var(--green)}
+body:not(#_) .btn{background:var(--green);color:var(--on);border:0;border-radius:10px;font-weight:700;padding:11px 16px;min-height:44px;box-shadow:none}
+body:not(#_) .btn.secondary{background:var(--soft);color:var(--green);border:1px solid var(--line)}
+body:not(#_) .btn.danger{background:var(--redsoft);color:var(--red);border:1px solid transparent}
+body:not(#_) .btn:disabled{opacity:.5}
+body:not(#_) .btn:focus-visible,body:not(#_) button:focus-visible,body:not(#_) summary:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+body:not(#_) .actions button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+body:not(#_) .seg button{background:var(--card);color:var(--muted);border:1.5px solid var(--line);border-radius:10px}
+body:not(#_) .seg button.on{background:var(--soft);color:var(--green);border-color:var(--green)}
+body:not(#_) .pill{background:var(--soft);color:var(--green);font-weight:700}
+body:not(#_) .pill.pending{background:var(--ambsoft);color:var(--amber)}
+body:not(#_) .pill.late{background:var(--redsoft);color:var(--red)}
+body:not(#_) .progress{background:var(--line);border-radius:99px}
+body:not(#_) .progress i{background:var(--green);border-radius:99px}
+body:not(#_) details.acc>summary,body:not(#_) details.mrow>summary,body:not(#_) details.member-card>summary{color:var(--ink);background:transparent}
+body:not(#_) details.acc>summary::after,body:not(#_) details.mrow>summary::after,body:not(#_) details.member-card>summary::after{color:var(--muted)}
+body:not(#_) .acc-badge{background:var(--soft)!important;color:var(--green)!important}
+body:not(#_) nav{background:var(--card);border-top:1px solid var(--line);box-shadow:none;backdrop-filter:none;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;padding:0 4px env(safe-area-inset-bottom)}
+body:not(#_) nav::-webkit-scrollbar{display:none}
+body:not(#_) nav button{flex:0 0 auto;min-width:72px;max-width:none;color:var(--muted);font-size:.7rem;font-weight:600;padding:9px 6px 7px;border-radius:0 0 10px 10px;white-space:nowrap;scroll-snap-align:center}
+body:not(#_) nav button.active{background:var(--soft);color:var(--green);font-weight:800;box-shadow:inset 0 3px 0 var(--gold)}
+body:not(#_) nav span{font-size:1.2rem;margin-bottom:1px}
+body:not(#_) .mdl{background:rgba(6,18,12,.62);backdrop-filter:none}
+body:not(#_) .mdl .card,body:not(#_) .lock .card{border-radius:18px}
+body:not(#_) .lock{background:var(--bg)}
+body:not(#_) .toast{background:var(--toast);color:var(--toastfg);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+body:not(#_) #reportPreview img,body:not(#_) #policyPreview img,body:not(#_) #globalReportPreview img{border-color:var(--line);border-radius:10px}
+@media(min-width:600px){body:not(#_) nav{justify-content:safe center}}
 </style></head><body>
 <header class="brand-header"><div class="brand-lockup"><img src="./icon-192.png" alt="Logo SmartTontine" class="brand-logo"><div><h1>SmartTontine</h1><p>Ensemble, gérons mieux vos tontines</p></div></div></header>
 <main id="app"></main><nav id="nav" class="hidden"></nav><div id="toast" class="toast"></div><div id="lock" class="lock hidden"><div class="card"><h2>🔒 SmartTontine</h2><p class="muted" id="lockMsg">Entrez votre code PIN</p><input id="lockPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" onkeydown="if(event.key==='Enter')tryUnlock()"><button class="btn full" onclick="tryUnlock()">Déverrouiller</button><button class="btn danger full" onclick="forgotPin()">PIN oublié ?</button></div></div>
@@ -1691,4 +1755,8 @@ setInterval(()=>{if(cloudSession?.access_token)cloudSyncNow(false)},30000);
 
 function registerSW(){if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{})}
 prevStr=JSON.stringify(db);registerSW();render();showLock();
-</script></body></html>
+</script><script>/* Garde l'onglet actif visible dans la barre défilante */
+(function(){var n=document.getElementById('nav');if(!n||!window.MutationObserver)return;
+new MutationObserver(function(){var a=n.querySelector('.active');if(a&&a.scrollIntoView)a.scrollIntoView({inline:'center',block:'nearest'})})
+.observe(n,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})})();</script>
+</body></html>
