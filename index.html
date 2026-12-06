@@ -585,7 +585,15 @@ function shareGroupSummary(){
  openWA(t);
 }
 function rrect(x,px,py,w,h,r){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath()}
-function fancyBand(x,w,h,col){const gr=x.createLinearGradient(0,0,w,h);gr.addColorStop(0,col||"#08784b");gr.addColorStop(1,"#053b27");x.fillStyle=gr;x.fillRect(0,0,w,h);x.save();x.beginPath();x.rect(0,0,w,h);x.clip();x.fillStyle="rgba(255,255,255,.08)";x.beginPath();x.arc(w-90,h*.2,h*.95,0,7);x.fill();x.beginPath();x.arc(w*.55,h*1.15,h*.7,0,7);x.fill();x.restore();x.fillStyle="#f5c451";x.fillRect(0,h-6,w,6)}
+/* ===== Design des documents : outils communs ===== */
+function docAccent(){try{const b=document.body;if(b.dataset.theme==="dark")return"#08784b";const v=(getComputedStyle(b).getPropertyValue("--green")||"").trim();return/^#[0-9a-f]{6}$/i.test(v)?v:"#08784b"}catch(e){return"#08784b"}}
+function hexMix(a,b,t){const p=h=>{h=String(h).replace("#","");return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))},A=p(a),B=p(b);return"#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join("")}
+function rrSel(x,px,py,w,h,tl,tr,br,bl){x.beginPath();x.moveTo(px+tl,py);x.lineTo(px+w-tr,py);x.arcTo(px+w,py,px+w,py+tr,tr);x.lineTo(px+w,py+h-br);x.arcTo(px+w,py+h,px+w-br,py+h,br);x.lineTo(px+bl,py+h);x.arcTo(px,py+h,px,py+h-bl,bl);x.lineTo(px,py+tl);x.arcTo(px,py,px+tl,py,tl);x.closePath()}
+function docSp(x,v){try{x.letterSpacing=v}catch(e){}}
+function docFit(x,t,sz,wt,maxW,mn,F){F=F||"Arial, Helvetica, sans-serif";let s=sz;x.font=`${wt} ${s}px ${F}`;while(x.measureText(String(t)).width>maxW&&s>(mn||14)){s--;x.font=`${wt} ${s}px ${F}`}return s}
+function docEll(x,t,maxW){t=String(t??"");if(x.measureText(t).width<=maxW)return t;while(t.length>1&&x.measureText(t+"…").width>maxW)t=t.slice(0,-1);return t+"…"}
+function docBrand(x,px,py){const g=x.createRadialGradient(px+10,py-5,2,px+14,py,17);g.addColorStop(0,"#ffe9a8");g.addColorStop(1,"#e0a21c");x.fillStyle=g;x.beginPath();x.arc(px+14,py,14,0,7);x.fill();x.strokeStyle="rgba(120,80,0,.45)";x.lineWidth=2;x.beginPath();x.arc(px+14,py,9,0,7);x.stroke();x.fillStyle="rgba(255,255,255,.92)";x.font="bold 15px Arial, Helvetica, sans-serif";docSp(x,"4px");x.fillText("SMARTTONTINE",px+40,py+5);docSp(x,"0px")}
+function fancyBand(x,w,h,col){const a=col||docAccent(),d=hexMix(a,"#000000",.5),gr=x.createLinearGradient(0,0,w,h);gr.addColorStop(0,a);gr.addColorStop(1,d);x.fillStyle=gr;x.fillRect(0,0,w,h);x.save();x.beginPath();x.rect(0,0,w,h);x.clip();x.strokeStyle="rgba(255,255,255,.06)";x.lineWidth=2;for(let i=-h;i<w;i+=28){x.beginPath();x.moveTo(i,h);x.lineTo(i+h,0);x.stroke()}x.fillStyle="rgba(255,255,255,.08)";x.beginPath();x.arc(w-80,h*.15,h*.9,0,7);x.fill();x.fillStyle="rgba(255,255,255,.06)";x.beginPath();x.arc(w*.62,h*1.2,h*.75,0,7);x.fill();x.restore();const g2=x.createLinearGradient(0,0,w,0);g2.addColorStop(0,"#f5c451");g2.addColorStop(1,"#e8a838");x.fillStyle=g2;x.fillRect(0,h-6,w,6)}
 function receiptCanvas(p){
  const g=active(),r=round(),m=g.members.find(x=>x.id===p.memberId)||{name:p.memberName,phone:""};
  const cycle=r.cycle||g.cycle||1,benefitRounds=g.rounds.filter(x=>x.done&&x.beneficiary===m.id);
@@ -595,13 +603,35 @@ function receiptCanvas(p){
  const lines=[["Membre",m.name],["Référence",`C${cycle}-T${r.n}-${String(p.order).padStart(3,"0")}`],["Tour / Cycle",`${r.n} / ${cycle}`],["Statut bénéficiaire",beneficiaryStatus],["Date et heure",dateFR(p.at)],["Moyen / lieu de dépôt",g.deposit||"Non précisé"],["Montant déjà cotisé",money(cyclePaidBefore)],["Montant restant à cotiser",money(cycleRemaining)]];if((m.credit||0)>0)lines.push(["Total des avances",money(m.credit)]);
  if(ex>0)lines.push(["Cotisation du tour",money(p.amount)],["Avance (report)",money(ex)]);if(p.advance)lines.push(["Origine","Avance du tour précédent"]);
  const refR=`C${cycle}-T${r.n}-${String(p.order).padStart(3,"0")}`,qm=qrMatrix(qrDoc(g,"REÇU DE COTISATION",[["Réf.",refR],["Membre",m.name],["Montant",money(p.amount+ex)],["Tour/Cycle",r.n+"/"+cycle],["Date",dateFR(p.at)]]));
- const H=Math.max(900,560+lines.length*62+(qm?qrSize(qm,QRS)+150:190)),c=document.createElement("canvas");c.width=1000;c.height=H;const x=c.getContext("2d");
- x.fillStyle="#f4f7f5";x.fillRect(0,0,1000,H);fancyBand(x,1000,205);x.fillStyle="#fff";x.font="bold 45px Arial";x.fillText("REÇU DE COTISATION",55,85);x.font="26px Arial";x.fillText(g.name,55,140);x.font="18px Arial";x.fillText("DOCUMENT DE SUIVI FINANCIER",55,175);
- x.save();x.shadowColor="rgba(8,120,75,.18)";x.shadowBlur=22;x.shadowOffsetY=6;x.fillStyle="#fff";rrect(x,55,235,890,175,22);x.fill();x.restore();x.fillStyle="#f5c451";rrect(x,55,235,12,175,6);x.fill();x.fillStyle="#68776e";x.font="bold 24px Arial";x.fillText("MONTANT ENREGISTRÉ",90,290);x.fillStyle="#08784b";x.font="bold 62px Arial";x.fillText(money(p.amount+ex),90,365);
- let y=465;for(let i=0;i<lines.length;i++){const [k,v]=lines[i];x.fillStyle=i%2?"#ffffff":"#eaf3ee";x.fillRect(55,y-32,890,58);x.fillStyle="#617168";x.font="bold 20px Arial";x.fillText(k.toUpperCase(),75,y);x.fillStyle="#17251d";x.font="bold 23px Arial";let value=String(v);if(x.measureText(value).width>500){x.font="bold 20px Arial"}x.fillText(value,410,y);y+=62;}
- x.fillStyle="#617168";x.font="bold 20px Arial";x.fillText(`PROGRESSION DU CYCLE · TOUR ${pos}/${fig.total} · ${Math.round(fig.pct*100)} %`,75,y+8);x.fillStyle="#dce6de";rrect(x,75,y+22,850,22,11);x.fill();if(fig.pct>0){x.fillStyle="#08784b";rrect(x,75,y+22,Math.max(22,850*fig.pct),22,11);x.fill()}y+=60;
- x.fillStyle="#08784b";x.font="bold 25px Arial";x.fillText("✓ Paiement enregistré dans SmartTontine",65,y+30);x.fillStyle="#68776e";x.font="20px Arial";x.fillText("Conservez ce reçu comme preuve de paiement.",65,y+65);
- if(qm){const tot=drawQR(x,qm,65,y+95,QRS);qrCaption(x,65+tot+30,y+135,945-(65+tot+30),"#08784b","Arial")}
+ const F="Arial, Helvetica, sans-serif",acc=docAccent(),dk=hexMix(acc,"#000000",.42),ln=hexMix(acc,"#ffffff",.78),soft=hexMix(acc,"#ffffff",.9),bg=hexMix(acc,"#ffffff",.93),INK="#17201b",MUT="#66736b";
+ const RH=60,qs=qm?qrSize(qm,QRS):0,top=188,cardH=472+lines.length*RH+(qm?qs+78:0),H=Math.max(900,top+cardH+96);
+ const c=document.createElement("canvas");c.width=1000;c.height=H;const x=c.getContext("2d");
+ x.fillStyle=bg;x.fillRect(0,0,1000,H);
+ fancyBand(x,1000,215,acc);docBrand(x,55,54);
+ x.fillStyle="#fff";x.font=`bold 46px ${F}`;x.fillText("REÇU DE COTISATION",55,124);
+ x.fillStyle="rgba(255,255,255,.86)";x.font=`25px ${F}`;x.fillText(docEll(x,g.name,640),55,166);
+ x.font=`bold 17px ${F}`;const chip="N° "+refR,cw=x.measureText(chip).width+34;x.fillStyle="rgba(255,255,255,.16)";rrSel(x,945-cw,32,cw,38,19,19,19,19);x.fill();x.fillStyle="#fff";x.textAlign="center";x.fillText(chip,945-cw/2,57);x.textAlign="left";
+ x.save();x.shadowColor="rgba(20,40,30,.18)";x.shadowBlur=30;x.shadowOffsetY=10;x.fillStyle="#fff";rrSel(x,40,top,920,cardH,26,26,26,26);x.fill();x.restore();
+ x.fillStyle=MUT;x.font=`bold 19px ${F}`;docSp(x,"2px");x.fillText("MONTANT ENREGISTRÉ",85,top+60);docSp(x,"0px");
+ const amt=money(p.amount+ex);docFit(x,amt,70,"bold",560,36,F);x.fillStyle=dk;x.fillText(amt,85,top+142);
+ x.save();x.translate(815,top+100);x.rotate(-.22);x.strokeStyle=acc;x.globalAlpha=.92;x.lineWidth=5;x.beginPath();x.arc(0,0,66,0,7);x.stroke();x.lineWidth=2;x.beginPath();x.arc(0,0,57,0,7);x.stroke();x.fillStyle=acc;x.textAlign="center";x.font=`bold 36px ${F}`;x.fillText("PAYÉ",0,12);x.font=`bold 13px ${F}`;docSp(x,"4px");x.fillText("REÇU",2,38);docSp(x,"0px");x.font=`bold 19px ${F}`;x.fillText("✓",0,-28);x.restore();x.textAlign="left";
+ const pf=top+192;x.save();x.setLineDash([11,9]);x.strokeStyle=ln;x.lineWidth=3;x.beginPath();x.moveTo(80,pf);x.lineTo(920,pf);x.stroke();x.restore();x.fillStyle=bg;[40,960].forEach(cx=>{x.beginPath();x.arc(cx,pf,22,0,7);x.fill()});
+ let y=top+222;
+ lines.forEach(([k,v],i)=>{
+  x.fillStyle=MUT;x.font=`bold 16px ${F}`;docSp(x,"1px");x.textAlign="left";x.fillText(String(k).toUpperCase(),85,y+36);docSp(x,"0px");
+  const warn=k==="Montant restant à cotiser";docFit(x,String(v),24,"bold",470,16,F);x.fillStyle=warn?(cycleRemaining>0?"#b7791f":acc):INK;x.textAlign="right";x.fillText(String(v),915,y+37);x.textAlign="left";
+  if(i<lines.length-1){x.strokeStyle=hexMix(acc,"#ffffff",.88);x.lineWidth=1.5;x.beginPath();x.moveTo(85,y+RH-2);x.lineTo(915,y+RH-2);x.stroke()}
+  y+=RH});
+ y+=18;x.fillStyle=MUT;x.font=`bold 16px ${F}`;docSp(x,"1px");x.fillText("PROGRESSION DU CYCLE",85,y+16);docSp(x,"0px");
+ x.fillStyle=acc;x.font=`bold 18px ${F}`;x.textAlign="right";x.fillText(`TOUR ${pos}/${fig.total} · ${Math.round(fig.pct*100)} %`,915,y+16);x.textAlign="left";
+ x.fillStyle=hexMix(acc,"#ffffff",.86);rrSel(x,85,y+34,830,22,11,11,11,11);x.fill();
+ if(fig.pct>0){const gp=x.createLinearGradient(85,0,915,0);gp.addColorStop(0,hexMix(acc,"#ffffff",.25));gp.addColorStop(1,dk);x.fillStyle=gp;rrSel(x,85,y+34,Math.max(22,830*Math.min(1,fig.pct)),22,11,11,11,11);x.fill()}
+ y+=96;
+ x.fillStyle=acc;x.beginPath();x.arc(113,y+24,25,0,7);x.fill();x.strokeStyle="#fff";x.lineWidth=5;x.lineCap="round";x.lineJoin="round";x.beginPath();x.moveTo(101,y+25);x.lineTo(109,y+33);x.lineTo(125,y+15);x.stroke();x.lineCap="butt";x.lineJoin="miter";
+ x.fillStyle=dk;x.font=`bold 25px ${F}`;x.fillText("Paiement enregistré dans SmartTontine",155,y+22);x.fillStyle=MUT;x.font=`20px ${F}`;x.fillText("Conservez ce reçu comme preuve de paiement.",155,y+54);y+=112;
+ if(qm){const ph=qs+44;x.fillStyle=soft;rrSel(x,75,y,850,ph,18,18,18,18);x.fill();x.strokeStyle=ln;x.lineWidth=1.5;rrSel(x,75,y,850,ph,18,18,18,18);x.stroke();const tot=drawQR(x,qm,97,y+22,QRS);qrCaption(x,97+tot+30,y+62,925-24-(97+tot+30),acc,F)}
+ x.fillStyle=MUT;x.font=`bold 16px ${F}`;docSp(x,"2px");x.textAlign="center";x.fillText("SMARTTONTINE · DOCUMENT DE SUIVI FINANCIER",500,H-38);docSp(x,"0px");x.textAlign="left";
+ const gb=x.createLinearGradient(0,0,1000,0);gb.addColorStop(0,"#f5c451");gb.addColorStop(1,"#e8a838");x.fillStyle=gb;x.fillRect(0,H-8,1000,8);
  return c;
 }
 
@@ -859,20 +889,44 @@ function reminderGroupText(){
 }
 function downloadReminderPng(){
  const message=reminderGroupText();if(!message)return toast("Aucun rappel à générer.");
- const c=document.createElement("canvas"),x=c.getContext("2d"),w=1000,pad=65,lineH=43;
- const lines=message.split("\n"),g0=active(),r0=round(),qrRows=[];
+ const F="Arial, Helvetica, sans-serif",acc=docAccent(),dk=hexMix(acc,"#000000",.42),soft=hexMix(acc,"#ffffff",.9),ln=hexMix(acc,"#ffffff",.78),bg=hexMix(acc,"#ffffff",.93),INK="#17201b",MUT="#66736b",w=1000,IX=85,IW=830;
+ const g0=active(),r0=round(),qrRows=[];
  const q1=qrMatrix(qrDoc(g0,"RAPPEL DE COTISATION",[["Tour/Cycle",r0.n+"/"+(r0.cycle||g0.cycle)],["Cotisation",money(g0.amount)],["Échéance",reminderDeadline(g0,r0)]]));if(q1)qrRows.push({q:q1});
  const cq=contactQr(g0,"Bonjour, j'ai payé ma cotisation du tour "+r0.n+" (tontine « "+g0.name+" »).","PAYER / PRÉVENIR LE GÉRANT","Scannez pour prévenir le gérant sur WhatsApp après votre versement."+(g0.deposit?" Dépôt : "+g0.deposit+".":"")),q2=cq?qrMatrix(cq.data,cq.level):null;if(q2)qrRows.push({q:q2,title:cq.title,text:cq.text});
- const extraH=qrRows.reduce((s,it)=>s+qrSize(it.q,QRS)+30,0)+(qrRows.length?20:0);
- c.width=w;c.height=Math.max(650,230+lines.length*lineH+80)+extraH;
- x.fillStyle="#f3f7f4";x.fillRect(0,0,w,c.height);fancyBand(x,w,175);
- x.fillStyle="#fff";x.font="bold 42px Arial";x.fillText("RAPPEL DE COTISATION",pad,75);
- x.font="24px Arial";x.fillText(active().name, pad,125);
- x.fillStyle="#fff";x.strokeStyle="#dce6de";x.lineWidth=2;x.fillRect(45,205,910,c.height-250);x.strokeRect(45,205,910,c.height-250);
- x.fillStyle="#20352a";x.font="25px Arial";let y=270;
- lines.forEach(line=>{if(line==="━━━━━━━━━━━━━━━━━━"){x.fillStyle="#08784b";x.fillRect(pad,y-17,780,2);y+=18;return;}const chunks=[];let rest=line;while(x.measureText(rest).width>820){let cut=rest.length;while(cut>1&&x.measureText(rest.slice(0,cut)).width>820)cut--;let space=rest.lastIndexOf(" ",cut);if(space>0)cut=space;chunks.push(rest.slice(0,cut));rest=rest.slice(cut).trim();}chunks.push(rest);chunks.forEach(t=>{x.fillText(t,pad,y);y+=lineH;});});
- qrRows.forEach(it=>{const tot=qrSize(it.q,QRS);drawQR(x,it.q,pad,y+6,QRS);qrCaption(x,pad+tot+30,y+46,w-pad-(pad+tot+30),"#08784b","Arial",it.title,it.text);y+=tot+30});
- x.fillStyle="#08784b";x.font="bold 22px Arial";x.fillText("SmartTontine · Merci pour votre ponctualité",pad,c.height-14);
+ const mc=document.createElement("canvas").getContext("2d");
+ const wrapT=(t,font,maxW)=>{mc.font=font;const out=[];let line="";String(t).split(/\s+/).filter(Boolean).forEach(wd=>{const tt=line?line+" "+wd:wd;if(mc.measureText(tt).width>maxW&&line){out.push(line);line=wd}else line=tt});if(line)out.push(line);return out};
+ const items=[];
+ message.split("\n").forEach((raw,i)=>{
+  const t=raw.trim();
+  if(i===0&&t.startsWith("🔔"))return;
+  if(/^[━─\-]{6,}$/.test(t))return;
+  if(!t){items.push({k:"gap",h:10});return}
+  const m=t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*(.+?)\s*:\s*(.+)$/u);
+  if(m){if(!items.length||items[items.length-1].k!=="kv")items.push({k:"gap",h:8});items.push({k:"kv",e:m[1],l:m[2],v:m[3].replace(/\*/g,""),h:72});return}
+  const bold=/^Bonjour/.test(t)||(/Merci/.test(t)&&t.length<50),L=wrapT(t,`${bold?"bold ":""}25px ${F}`,IW);
+  items.push({k:"p",L,bold,h:L.length*40+6});
+ });
+ const itemsH=items.reduce((s,it)=>s+it.h,0),qrH=qrRows.reduce((s,it)=>s+qrSize(it.q,QRS)+44+14,0);
+ const top=188,cardH=64+itemsH+qrH+44,H=Math.max(700,top+cardH+96);
+ const c=document.createElement("canvas");c.width=w;c.height=H;const x=c.getContext("2d");
+ x.fillStyle=bg;x.fillRect(0,0,w,H);fancyBand(x,w,215,acc);docBrand(x,55,54);
+ x.fillStyle="#fff";x.font=`bold 46px ${F}`;x.fillText("RAPPEL DE COTISATION",55,124);
+ x.fillStyle="rgba(255,255,255,.86)";x.font=`25px ${F}`;x.fillText(docEll(x,g0.name,640),55,166);
+ x.font=`bold 17px ${F}`;const chip="Tour "+r0.n+" · Cycle "+(r0.cycle||g0.cycle),cw=x.measureText(chip).width+34;x.fillStyle="rgba(255,255,255,.16)";rrSel(x,945-cw,32,cw,38,19,19,19,19);x.fill();x.fillStyle="#fff";x.textAlign="center";x.fillText(chip,945-cw/2,57);x.textAlign="left";
+ x.save();x.shadowColor="rgba(20,40,30,.18)";x.shadowBlur=30;x.shadowOffsetY=10;x.fillStyle="#fff";rrSel(x,40,top,920,cardH,26,26,26,26);x.fill();x.restore();
+ let y=top+64;
+ items.forEach(it=>{
+  if(it.k==="gap"){y+=it.h;return}
+  if(it.k==="p"){x.fillStyle=it.bold?dk:"#26332c";x.font=`${it.bold?"bold ":""}25px ${F}`;it.L.forEach((l,i)=>x.fillText(l,IX,y+i*40+26));y+=it.h;return}
+  x.fillStyle=soft;rrSel(x,IX-14,y,IW+28,60,14,14,14,14);x.fill();
+  x.fillStyle=acc;rrSel(x,IX-14,y,6,60,3,0,0,3);x.fill();
+  x.fillStyle=INK;x.font=`26px ${F}`;x.fillText(it.e,IX+8,y+40);
+  x.fillStyle=MUT;x.font=`20px ${F}`;x.fillText(it.l,IX+56,y+38);
+  docFit(x,it.v,25,"bold",400,15,F);x.fillStyle=dk;x.textAlign="right";x.fillText(it.v,IX+IW,y+39);x.textAlign="left";
+  y+=it.h});
+ qrRows.forEach(it=>{const tot=qrSize(it.q,QRS),ph=tot+44;y+=14;x.fillStyle=soft;rrSel(x,IX-14,y,IW+28,ph,18,18,18,18);x.fill();x.strokeStyle=ln;x.lineWidth=1.5;rrSel(x,IX-14,y,IW+28,ph,18,18,18,18);x.stroke();drawQR(x,it.q,IX+8,y+22,QRS);qrCaption(x,IX+8+tot+28,y+62,IX+IW-(IX+8+tot+28),acc,F,it.title,it.text);y+=ph});
+ x.fillStyle=MUT;x.font=`bold 16px ${F}`;docSp(x,"2px");x.textAlign="center";x.fillText("SMARTTONTINE · MERCI POUR VOTRE PONCTUALITÉ",500,H-38);docSp(x,"0px");x.textAlign="left";
+ const gb=x.createLinearGradient(0,0,w,0);gb.addColorStop(0,"#f5c451");gb.addColorStop(1,"#e8a838");x.fillStyle=gb;x.fillRect(0,H-8,w,8);
  const a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="Rappel-cotisation-"+new Date().toISOString().slice(0,10)+".png";a.click();toast("Rappel PNG téléchargé.");
 }
 function reminderText(m){
@@ -1100,34 +1154,64 @@ function rulesBlocks(g,who){
 
 /* ---- Rendu PNG (canvas) ---- */
 async function renderDoc(title,subtitle,blocks,qr,qr2){
- const W=1000,M=70,CW=W-2*M,F="Arial, Helvetica, sans-serif";
- const acc=document.body.dataset.theme==="dark"?"#08784b":(getComputedStyle(document.body).getPropertyValue("--green").trim()||"#08784b");
+ const W=1000,M=64,CW=W-2*M,F="Arial, Helvetica, sans-serif";
+ const acc=docAccent(),dk=hexMix(acc,"#000000",.42),soft=hexMix(acc,"#ffffff",.9),ln=hexMix(acc,"#ffffff",.78),INK="#17201b",MUT="#66736b";
  for(const b of blocks){if(b.t==="sig"&&b.src)b.img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=b.src})}
  const qrItems=[];
  if(qr){const q=qrMatrix(qr);if(q)qrItems.push({q})}
  if(qr2){const q=qrMatrix(qr2.data,qr2.level||"L");if(q)qrItems.push({q,title:qr2.title,text:qr2.text})}
  const wrap=(x,text,font,maxW)=>{x.font=font;const out=[];String(text??"").split("\n").forEach(par=>{const words=par.split(/\s+/).filter(Boolean);let line="";if(!words.length){out.push("");return}words.forEach(w=>{const t=line?line+" "+w:w;if(x.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t});out.push(line)});return out};
- const rr=(x,a,b,w,hh,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+hh,r);x.arcTo(a+w,b+hh,a,b+hh,r);x.arcTo(a,b+hh,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+ const tone=t=>t==="bad"?"#c0392b":t==="warn"?"#b7791f":t==="mut"?"#8a948e":acc;
  const run=(x,draw)=>{
-  const sub=wrap(x,subtitle,`26px ${F}`,CW),band=110+sub.length*36+24;
-  if(draw){fancyBand(x,W,band,acc);x.fillStyle="#fff";x.font=`bold 42px ${F}`;x.fillText(title,M,82);x.fillStyle="#d8eee2";x.font=`25px ${F}`;sub.forEach((l,i)=>x.fillText(l,M,130+i*36))}
-  let y=band+34;
-  for(const b of blocks){
-   if(b.t==="h"){y+=20;const L=wrap(x,b.text,`bold 27px ${F}`,CW);if(draw){x.fillStyle=acc;x.fillRect(M-5,y+4,5,L.length*36+8);x.fillStyle=acc;x.font=`bold 27px ${F}`;L.forEach((l,i)=>x.fillText(l,M+12,y+i*36+26))}y+=L.length*36+10}
-   else if(b.t==="p"){const ind=b.ind||0,L=wrap(x,b.text,`24px ${F}`,CW-ind);if(draw){x.fillStyle="#17251d";x.font=`24px ${F}`;L.forEach((l,i)=>x.fillText(l,M+ind,y+i*35+24))}y+=L.length*35+14}
-   else if(b.t==="kv"){const L=wrap(x,b.v||"—",`bold 24px ${F}`,CW-340),hh=Math.max(1,L.length)*34+18;if(draw){x.fillStyle="#f5f8f6";x.fillRect(M,y,CW,hh-4);x.fillStyle="#68776e";x.font=`bold 18px ${F}`;x.fillText(b.k.toUpperCase(),M+14,y+26);x.fillStyle="#17251d";x.font=`bold 24px ${F}`;L.forEach((l,i)=>x.fillText(l,M+340,y+26+i*34));x.strokeStyle="#dce6de";x.lineWidth=1;x.beginPath();x.moveTo(M,y+hh-4);x.lineTo(W-M,y+hh-4);x.stroke()}y+=hh}
-   else if(b.t==="hero"){const hh=200;if(draw){const gr=x.createLinearGradient(M,y,W-M,y+hh);gr.addColorStop(0,acc);gr.addColorStop(1,"#064b32");x.fillStyle=gr;rr(x,M,y,CW,hh,24);x.fill();x.fillStyle="rgba(255,255,255,0.10)";[[W-M-50,y+30,95],[W-M-190,y+175,60],[M+20,y+185,45]].forEach(c=>{x.beginPath();x.arc(c[0],c[1],c[2],0,7);x.fill()});x.fillStyle="#f7c948";x.beginPath();x.arc(W-M-105,y+hh/2,55,0,7);x.fill();x.strokeStyle="#c99a12";x.lineWidth=5;x.beginPath();x.arc(W-M-105,y+hh/2,43,0,7);x.stroke();x.fillStyle="#a77a06";x.font=`bold 38px ${F}`;x.textAlign="center";x.fillText("F",W-M-105,y+hh/2+13);x.textAlign="left";x.fillStyle="#d8eee2";x.font=`bold 21px ${F}`;x.fillText(String(b.label||"").toUpperCase(),M+32,y+56);x.fillStyle="#fff";x.font=`bold 56px ${F}`;x.fillText(b.value||"",M+32,y+122);x.fillStyle="#d8eee2";x.font=`22px ${F}`;x.fillText(b.sub||"",M+32,y+165)}y+=hh+24}
+  const sub=wrap(x,subtitle,`24px ${F}`,CW-30),band=132+sub.length*34+30;
+  if(draw){
+   fancyBand(x,W,band,acc);docBrand(x,M,52);
+   const dt=new Date().toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"});x.font=`bold 17px ${F}`;const tw=x.measureText(dt).width+34;x.fillStyle="rgba(255,255,255,.16)";rrSel(x,W-M-tw,34,tw,36,18,18,18,18);x.fill();x.fillStyle="#fff";x.textAlign="center";x.fillText(dt,W-M-tw/2,58);x.textAlign="left";
+   x.fillStyle="#fff";docFit(x,title,44,"bold",CW,26,F);x.fillText(title,M,118);
+   x.fillStyle="rgba(255,255,255,.84)";x.font=`24px ${F}`;sub.forEach((l,i)=>x.fillText(l,M,160+i*34))}
+  let y=band+30,kvi=0;
+  for(let bi=0;bi<blocks.length;bi++){const b=blocks[bi];if(b.t!=="kv")kvi=0;
+   if(b.t==="h"){y+=22;const L=wrap(x,b.text,`bold 26px ${F}`,CW-20);if(draw){x.fillStyle=acc;rrSel(x,M,y+2,6,L.length*34-8,3,3,3,3);x.fill();x.fillStyle=dk;x.font=`bold 26px ${F}`;L.forEach((l,i)=>x.fillText(l,M+20,y+i*34+24));if(L.length===1){const tw=x.measureText(L[0]).width;x.strokeStyle=ln;x.lineWidth=2;x.beginPath();x.moveTo(M+20+tw+18,y+16);x.lineTo(W-M,y+16);x.stroke()}}y+=L.length*34+16}
+   else if(b.t==="p"){const ind=b.ind||0,num=ind&&/^\d+\.\s/.test(b.text||""),ti=num?ind+30:ind,txt=num?String(b.text).replace(/^\d+\.\s/,""):b.text,L=wrap(x,txt,`23px ${F}`,CW-ti),hh=Math.max(L.length*34+12,num?46:0);if(draw){if(num){x.fillStyle=soft;x.beginPath();x.arc(M+ind-6,y+17,17,0,7);x.fill();x.fillStyle=dk;x.font=`bold 18px ${F}`;x.textAlign="center";x.fillText(String(b.text).match(/^\d+/)[0],M+ind-6,y+23);x.textAlign="left"}x.fillStyle="#26332c";x.font=`23px ${F}`;L.forEach((l,i)=>x.fillText(l,M+ti,y+i*34+24))}y+=hh}
+   else if(b.t==="kv"){const first=!(blocks[bi-1]&&blocks[bi-1].t==="kv"),last=!(blocks[bi+1]&&blocks[bi+1].t==="kv"),L=wrap(x,b.v||"—",`bold 23px ${F}`,CW-350),hh=Math.max(1,L.length)*32+24,r1=first?14:0,r2=last?14:0;if(draw){x.fillStyle=kvi%2?"#fff":soft;rrSel(x,M,y,CW,hh,r1,r1,r2,r2);x.fill();x.strokeStyle=ln;x.lineWidth=1.5;rrSel(x,M,y,CW,hh,r1,r1,r2,r2);x.stroke();x.fillStyle=MUT;x.font=`bold 16px ${F}`;docSp(x,"1px");x.fillText(String(b.k).toUpperCase(),M+22,y+35);docSp(x,"0px");x.fillStyle=INK;x.font=`bold 23px ${F}`;L.forEach((l,i)=>x.fillText(l,M+330,y+36+i*32))}y+=hh;kvi++;if(last)y+=14}
+   else if(b.t==="stats"){const it=b.items,n=it.length,cols=n===1?1:(n===2||n===4)?2:3,gap=16,tw=(CW-gap*(cols-1))/cols,th=b.h||116,rows=Math.ceil(n/cols);
+    if(draw)it.forEach((s,i)=>{const cx=M+(i%cols)*(tw+gap),cy=y+Math.floor(i/cols)*(th+gap),tc=tone(s.tone);
+     x.save();x.shadowColor="rgba(20,30,25,.12)";x.shadowBlur=16;x.shadowOffsetY=4;x.fillStyle="#fff";rrSel(x,cx,cy,tw,th,16,16,16,16);x.fill();x.restore();
+     x.strokeStyle=ln;x.lineWidth=1.5;rrSel(x,cx,cy,tw,th,16,16,16,16);x.stroke();
+     x.save();rrSel(x,cx,cy,tw,th,16,16,16,16);x.clip();x.fillStyle=tc;x.fillRect(cx,cy,tw,6);x.restore();
+     x.fillStyle=MUT;x.font=`bold 15px ${F}`;docSp(x,"1px");x.fillText(docEll(x,String(s.k).toUpperCase(),tw-40),cx+20,cy+42);docSp(x,"0px");
+     docFit(x,String(s.v),32,"bold",tw-40,17,F);x.fillStyle=s.tone?tc:INK;x.fillText(String(s.v),cx+20,cy+88);
+     if(s.sub){x.fillStyle=MUT;x.font=`15px ${F}`;x.fillText(docEll(x,s.sub,tw-40),cx+20,cy+th-12)}});
+    y+=rows*(th+gap)-gap+20}
+   else if(b.t==="progress"){if(draw){const pc=Math.max(0,Math.min(1,b.pct||0));x.fillStyle=MUT;x.font=`bold 15px ${F}`;docSp(x,"1px");x.fillText(String(b.label||"").toUpperCase(),M,y+16);docSp(x,"0px");x.fillStyle=acc;x.font=`bold 19px ${F}`;x.textAlign="right";x.fillText(b.right||Math.round(pc*100)+" %",W-M,y+17);x.textAlign="left";x.fillStyle=hexMix(acc,"#ffffff",.86);rrSel(x,M,y+30,CW,22,11,11,11,11);x.fill();if(pc>0){const gp=x.createLinearGradient(M,0,W-M,0);gp.addColorStop(0,hexMix(acc,"#ffffff",.25));gp.addColorStop(1,dk);x.fillStyle=gp;rrSel(x,M,y+30,Math.max(22,CW*pc),22,11,11,11,11);x.fill()}}y+=76}
+   else if(b.t==="table"){const cols=b.cols,wd=cols.map(c=>c.w*CW),rh=b.rh||50,hh=46,rows=b.rows&&b.rows.length?b.rows:[[{v:"Aucune donnée",c:MUT}]],tot=b.total,nR=rows.length+(tot?1:0),th=hh+nR*rh;
+    if(draw){
+     const cell=(c,i,cx,ry,val,bold)=>{const o=(val&&typeof val==="object")?val:{v:val},txt=String(o.v??"—"),al=c.al||"l",maxW=wd[i]-32;
+      if(o.pill){x.font=`bold 15px ${F}`;const pw=Math.min(wd[i]-16,x.measureText(txt).width+28),ph=30,px0=al==="r"?cx+wd[i]-16-pw:al==="c"?cx+(wd[i]-pw)/2:cx+16,pc=tone(o.pill);x.fillStyle=hexMix(pc,"#ffffff",.86);rrSel(x,px0,ry+(rh-ph)/2,pw,ph,15,15,15,15);x.fill();x.fillStyle=pc;x.textAlign="center";x.fillText(docEll(x,txt,pw-16),px0+pw/2,ry+rh/2+5);x.textAlign="left";return}
+      x.font=`${(o.b||c.b||bold)?"bold ":""}21px ${F}`;x.fillStyle=o.c||(c.mut?MUT:INK);x.textAlign=al==="r"?"right":al==="c"?"center":"left";const tx=al==="r"?cx+wd[i]-16:al==="c"?cx+wd[i]/2:cx+16;x.fillText(docEll(x,txt,maxW),tx,ry+rh/2+7);x.textAlign="left"};
+     rrSel(x,M,y,CW,hh,14,14,0,0);x.fillStyle=dk;x.fill();
+     let cx=M;cols.forEach((c,i)=>{x.fillStyle="#fff";x.font=`bold 15px ${F}`;docSp(x,"1px");x.textAlign=c.al==="r"?"right":c.al==="c"?"center":"left";x.fillText(docEll(x,String(c.h).toUpperCase(),wd[i]-32),c.al==="r"?cx+wd[i]-16:c.al==="c"?cx+wd[i]/2:cx+16,y+29);cx+=wd[i]});docSp(x,"0px");x.textAlign="left";
+     rows.forEach((r,ri)=>{const ry=y+hh+ri*rh,lastR=ri===rows.length-1&&!tot;x.fillStyle=ri%2?"#fff":soft;rrSel(x,M,ry,CW,rh,0,0,lastR?14:0,lastR?14:0);x.fill();let c2=M;cols.forEach((c,i)=>{cell(c,i,c2,ry,r[i],false);c2+=wd[i]})});
+     if(tot){const ry=y+hh+rows.length*rh;x.fillStyle=hexMix(acc,"#ffffff",.8);rrSel(x,M,ry,CW,rh,0,0,14,14);x.fill();x.strokeStyle=acc;x.lineWidth=2;x.beginPath();x.moveTo(M,ry);x.lineTo(W-M,ry);x.stroke();let c2=M;cols.forEach((c,i)=>{cell(c,i,c2,ry,tot[i],true);c2+=wd[i]})}
+     x.strokeStyle=ln;x.lineWidth=1.5;rrSel(x,M,y,CW,th,14,14,14,14);x.stroke()}
+    y+=th+22}
+   else if(b.t==="note"){const L=wrap(x,b.text,`19px ${F}`,CW-52),hh=L.length*28+30;if(draw){x.fillStyle=soft;rrSel(x,M,y,CW,hh,12,12,12,12);x.fill();x.fillStyle=acc;rrSel(x,M,y,6,hh,3,0,0,3);x.fill();x.fillStyle="#4f5f56";x.font=`19px ${F}`;L.forEach((l,i)=>x.fillText(l,M+28,y+30+i*28))}y+=hh+16}
+   else if(b.t==="hero"){const hh=196;if(draw){const gr=x.createLinearGradient(M,y,W-M,y+hh);gr.addColorStop(0,acc);gr.addColorStop(1,dk);x.save();x.shadowColor="rgba(20,30,25,.22)";x.shadowBlur=22;x.shadowOffsetY=8;x.fillStyle=gr;rrSel(x,M,y,CW,hh,26,26,26,26);x.fill();x.restore();x.save();rrSel(x,M,y,CW,hh,26,26,26,26);x.clip();x.fillStyle="rgba(255,255,255,0.09)";[[W-M-50,y+30,100],[W-M-200,y+185,66],[M+20,y+190,48]].forEach(c=>{x.beginPath();x.arc(c[0],c[1],c[2],0,7);x.fill()});x.restore();
+     const cx=W-M-105,cy=y+hh/2,cg=x.createRadialGradient(cx-14,cy-16,4,cx,cy,60);cg.addColorStop(0,"#ffeaa6");cg.addColorStop(1,"#e0a21c");x.fillStyle=cg;x.beginPath();x.arc(cx,cy,56,0,7);x.fill();x.strokeStyle="#b9840f";x.lineWidth=5;x.beginPath();x.arc(cx,cy,44,0,7);x.stroke();x.fillStyle="#8a5f05";x.font=`bold 38px ${F}`;x.textAlign="center";x.fillText("F",cx,cy+13);x.textAlign="left";
+     x.fillStyle="rgba(255,255,255,.82)";x.font=`bold 19px ${F}`;docSp(x,"2px");x.fillText(String(b.label||"").toUpperCase(),M+34,y+58);docSp(x,"0px");x.fillStyle="#fff";docFit(x,b.value||"",58,"bold",CW-250,30,F);x.fillText(b.value||"",M+34,y+126);x.fillStyle="rgba(255,255,255,.82)";x.font=`22px ${F}`;x.fillText(docEll(x,b.sub||"",CW-250),M+34,y+166)}y+=hh+26}
    else if(b.t==="sp"){y+=b.h}
-   else if(b.t==="sig"){const h=230,colW=(CW-60)/2;if(draw){x.fillStyle="#68776e";x.font=`18px ${F}`;x.fillText(b.l.toUpperCase(),M,y+24);x.fillText(b.r.toUpperCase(),M+colW+60,y+24);if(b.img){const r=Math.min(colW/b.img.width,150/b.img.height);x.drawImage(b.img,M,y+40,b.img.width*r,b.img.height*r)}x.strokeStyle="#17251d";x.lineWidth=1.5;x.beginPath();x.moveTo(M,y+h-40);x.lineTo(M+colW,y+h-40);x.moveTo(M+colW+60,y+h-40);x.lineTo(W-M,y+h-40);x.stroke();x.fillStyle="#17251d";x.font=`bold 22px ${F}`;x.fillText(b.ln||"",M,y+h-10);x.fillText(b.rn||"",M+colW+60,y+h-10)}y+=h}
+   else if(b.t==="sig"){const h=230,colW=(CW-60)/2;if(draw){x.fillStyle=MUT;x.font=`bold 16px ${F}`;docSp(x,"1px");x.fillText(b.l.toUpperCase(),M,y+24);x.fillText(b.r.toUpperCase(),M+colW+60,y+24);docSp(x,"0px");[[M,colW],[M+colW+60,colW]].forEach(c=>{x.save();x.setLineDash([8,7]);x.strokeStyle=ln;x.lineWidth=2;rrSel(x,c[0],y+38,c[1],h-98,12,12,12,12);x.stroke();x.restore()});if(b.img){const r=Math.min((colW-20)/b.img.width,(h-110)/b.img.height);x.drawImage(b.img,M+10,y+46,b.img.width*r,b.img.height*r)}x.strokeStyle=INK;x.lineWidth=1.5;x.beginPath();x.moveTo(M,y+h-40);x.lineTo(M+colW,y+h-40);x.moveTo(M+colW+60,y+h-40);x.lineTo(W-M,y+h-40);x.stroke();x.fillStyle=INK;x.font=`bold 22px ${F}`;x.fillText(docEll(x,b.ln||"",colW),M,y+h-10);x.fillText(docEll(x,b.rn||"",colW),M+colW+60,y+h-10)}y+=h}
   }
-  y+=10;
-  qrItems.forEach((it,i)=>{const tot=qrSize(it.q,QRS);y+=16;if(draw){if(!i){x.strokeStyle="#dce6de";x.lineWidth=1.5;x.beginPath();x.moveTo(M,y);x.lineTo(W-M,y);x.stroke()}drawQR(x,it.q,M,y+22,QRS);qrCaption(x,M+tot+30,y+62,W-M-(M+tot+30),acc,F,it.title,it.text)}y+=tot+44});
-  if(draw){x.fillStyle="#68776e";x.font=`18px ${F}`;x.textAlign="center";x.fillText(`Document généré avec SmartTontine · ${new Date().toLocaleDateString("fr-FR")}`,W/2,y+22);x.textAlign="left"}
-  return y+50;
+  y+=8;
+  qrItems.forEach((it,i)=>{const tot=qrSize(it.q,QRS),ph=tot+44;y+=14;if(draw){x.fillStyle=soft;rrSel(x,M,y,CW,ph,18,18,18,18);x.fill();x.strokeStyle=ln;x.lineWidth=1.5;rrSel(x,M,y,CW,ph,18,18,18,18);x.stroke();drawQR(x,it.q,M+22,y+22,QRS);qrCaption(x,M+22+tot+28,y+62,W-M-(M+22+tot+28)-24,acc,F,it.title,it.text)}y+=ph});
+  y+=34;
+  if(draw){x.fillStyle=MUT;x.font=`bold 16px ${F}`;docSp(x,"2px");x.textAlign="center";x.fillText("SMARTTONTINE · "+new Date().toLocaleDateString("fr-FR"),W/2,y+6);docSp(x,"0px");x.textAlign="left"}
+  return y+46;
  };
  const h=run(document.createElement("canvas").getContext("2d"),false);
  const c=document.createElement("canvas");c.width=W;c.height=Math.ceil(h);
  const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,c.height);run(x,true);
+ const gb=x.createLinearGradient(0,0,W,0);gb.addColorStop(0,"#f5c451");gb.addColorStop(1,"#e8a838");x.fillStyle=gb;x.fillRect(0,c.height-8,W,8);
  return c;
 }
 async function policyCanvas(kind){
@@ -1330,14 +1414,21 @@ async function reportCanvas(){
  const g=active(),d=allCyclesData(g),cy=d.cycles.find(c=>c.cycle===g.cycle)||{expected:0,paid:0,due:0},n=g.members.length;
  const rs=g.rounds.filter(x=>(x.cycle||1)===g.cycle),done=rs.filter(x=>x.done),served=g.members.filter(m=>m.received).length,cur=round(g);
  const pot=done.reduce((a,x)=>a+(x.pot||0),0)+Math.max(0,served-done.length)*n*g.amount;
- const b=[{t:"h",text:`Cycle ${g.cycle}`},{t:"kv",k:"Membres",v:String(n)},{t:"kv",k:"Tour actuel",v:`${Math.min(n,served+(cur&&!cur.done?1:0))} / ${n}`},{t:"kv",k:"Bénéficiaires servis",v:`${served} / ${n}`},{t:"kv",k:"Cotisation par tour",v:money(g.amount)},{t:"kv",k:"Total prévu du cycle",v:money(cy.expected)},{t:"kv",k:"Déjà cotisé",v:money(cy.paid)},{t:"kv",k:"Reste à cotiser",v:money(cy.due)},{t:"kv",k:"Total distribué",v:money(pot)},{t:"h",text:"Bénéficiaires par tour"}];
- done.forEach(x=>b.push({t:"p",text:`Tour ${x.n} · ${x.beneficiaryName||"—"} · ${money(x.pot||0)} · ${dateFR(x.closedAt)}`}));
- if(served>done.length)b.push({t:"p",text:`${served-done.length} bénéficiaire(s) servi(s) lors de tours importés sans détail (versement estimé).`});
- if(!served)b.push({t:"p",text:"Aucun tour clôturé pour le moment."});
+ const b=[
+  {t:"stats",items:[{k:"Membres",v:String(n)},{k:"Tour actuel",v:`${Math.min(n,served+(cur&&!cur.done?1:0))} / ${n}`},{k:"Bénéficiaires servis",v:`${served} / ${n}`}],h:104},
+  {t:"stats",items:[{k:"Total prévu du cycle",v:money(cy.expected)},{k:"Déjà cotisé",v:money(cy.paid),tone:"ok"},{k:"Reste à cotiser",v:money(cy.due),tone:cy.due>0?"warn":"ok"},{k:"Total distribué",v:money(pot)}]},
+  {t:"progress",label:"Avancement des cotisations du cycle",pct:cy.expected?cy.paid/cy.expected:0},
+  {t:"h",text:"Bénéficiaires par tour"}
+ ];
+ if(done.length)b.push({t:"table",cols:[{h:"Tour",w:.12},{h:"Bénéficiaire",w:.38,b:true},{h:"Montant",w:.26,al:"r"},{h:"Date",w:.24,al:"r",mut:true}],rows:done.map(x=>[`T${x.n}`,x.beneficiaryName||"—",money(x.pot||0),dateFR(x.closedAt).split(" ")[0]])});
+ if(served>done.length)b.push({t:"note",text:`${served-done.length} bénéficiaire(s) servi(s) lors de tours importés sans détail (versement estimé).`});
+ if(!served)b.push({t:"note",text:"Aucun tour clôturé pour le moment."});
  b.push({t:"h",text:"Situation par membre"});
- d.byMember.forEach(x=>{const c=x.cycles.find(z=>z.cycle===g.cycle)||{paid:0,due:0};b.push({t:"kv",k:x.member.name,v:`${x.received?"Déjà bénéficié":"Non bénéficié"} · Cotisé ${money(c.paid)} · Reste ${money(c.due)}`})});
- b.push({t:"sp",h:14},{t:"p",text:`Rapport établi le ${longDate()}. « Reste à cotiser » = ce qui doit encore être versé jusqu'à la fin du cycle.`});
- return {c:await renderDoc("RAPPORT DE CYCLE",`Tontine « ${g.name} » · Cycle ${g.cycle}`,b,qrDoc(g,"RAPPORT DE CYCLE",[["Cycle",g.cycle],["Cotisé",money(cy.paid)],["Reste à cotiser",money(cy.due)]])),name:`Rapport-cycle-${g.cycle}-${slug(g.name)}.png`,title:"Rapport de cycle",label:`Cycle ${g.cycle}`};
+ const rows=d.byMember.map(x=>{const c=x.cycles.find(z=>z.cycle===g.cycle)||{paid:0,due:0};return[x.member.name,{v:x.received?"Servi":"En attente",pill:x.received?"ok":"mut"},money(c.paid),{v:money(c.due),c:c.due>0?"#b7791f":undefined,b:c.due>0}]});
+ const tp=d.byMember.reduce((s,x)=>s+((x.cycles.find(z=>z.cycle===g.cycle)||{}).paid||0),0),td=d.byMember.reduce((s,x)=>s+((x.cycles.find(z=>z.cycle===g.cycle)||{}).due||0),0);
+ b.push({t:"table",cols:[{h:"Membre",w:.34,b:true},{h:"Statut",w:.18,al:"c"},{h:"Cotisé",w:.24,al:"r"},{h:"Reste",w:.24,al:"r"}],rows,total:["TOTAL","",money(tp),money(td)]});
+ b.push({t:"note",text:`Rapport établi le ${longDate()}. « Reste à cotiser » = ce qui doit encore être versé jusqu'à la fin du cycle.`});
+ return {c:await renderDoc("RAPPORT DE CYCLE",`Tontine « ${g.name} » · Cycle ${g.cycle} · Cotisation ${money(g.amount)}`,b,qrDoc(g,"RAPPORT DE CYCLE",[["Cycle",g.cycle],["Cotisé",money(cy.paid)],["Reste à cotiser",money(cy.due)]])),name:`Rapport-cycle-${g.cycle}-${slug(g.name)}.png`,title:"Rapport de cycle",label:`Cycle ${g.cycle}`};
 }
 function allCyclesData(g){
  const members=g.members||[],byMember=members.map(m=>{const d=memberData(g,m);return {member:m,expected:d.expectedAll,paid:d.paidCash,due:d.dueAll,dueNow:d.due,credit:d.credit,received:!!m.received,cycles:d.cycleRows}});
@@ -1349,20 +1440,18 @@ function allCyclesData(g){
  return {expected:sum("expected"),paid:sum("paid"),due:sum("due"),dueNow:sum("dueNow"),credit:sum("credit"),cycles,byMember};
 }
 async function globalReportCanvas(){
- const g=active(),d=allCyclesData(g),b=[
-  {t:"h",text:"Bilan global"},
-  {t:"kv",k:"Membres",v:String(g.members.length)},
-  {t:"kv",k:"Cotisation par tour",v:money(g.amount)},
-  {t:"kv",k:"Total prévu",v:money(d.expected)},
-  {t:"kv",k:"Déjà cotisé",v:money(d.paid)},
-  {t:"kv",k:"Reste à cotiser",v:money(d.due)}
+ const g=active(),d=allCyclesData(g),extra=[];
+ if(d.dueNow>0)extra.push({k:"Dont tour en cours",v:money(d.dueNow),tone:"warn"});
+ if(d.credit>0)extra.push({k:"Avances en cours",v:money(d.credit)});
+ const b=[
+  {t:"stats",items:[{k:"Membres",v:String(g.members.length)},{k:"Cotisation par tour",v:money(g.amount)},{k:"Total prévu",v:money(d.expected)}],h:104},
+  {t:"stats",items:[{k:"Déjà cotisé",v:money(d.paid),tone:"ok"},{k:"Reste à cotiser",v:money(d.due),tone:d.due>0?"warn":"ok"},...extra]},
+  {t:"progress",label:"Avancement global des cotisations",pct:d.expected?d.paid/d.expected:0}
  ];
- if(d.dueNow>0)b.push({t:"kv",k:"Dont tour en cours",v:money(d.dueNow)});
- if(d.credit>0)b.push({t:"kv",k:"Avances en cours",v:money(d.credit)});
- if(d.cycles.length>1){b.push({t:"h",text:"Par cycle"});d.cycles.forEach(c=>b.push({t:"kv",k:`Cycle ${c.cycle}`,v:`Cotisé ${money(c.paid)} · Reste ${money(c.due)}`}))}
+ if(d.cycles.length>1){b.push({t:"h",text:"Par cycle"});b.push({t:"table",cols:[{h:"Cycle",w:.2,b:true},{h:"Prévu",w:.27,al:"r",mut:true},{h:"Cotisé",w:.27,al:"r"},{h:"Reste",w:.26,al:"r"}],rows:d.cycles.map(c=>[`Cycle ${c.cycle}`,money(c.expected),money(c.paid),{v:money(c.due),c:c.due>0?"#b7791f":undefined,b:c.due>0}])})}
  b.push({t:"h",text:"Par membre"});
- d.byMember.forEach(x=>b.push({t:"kv",k:x.member.name,v:`${x.received?"Déjà bénéficié":"Non bénéficié"} · Cotisé ${money(x.paid)} · Reste ${money(x.due)}`}));
- b.push({t:"sp",h:14},{t:"p",text:`Bilan établi le ${longDate()}. « Reste à cotiser » = ce qui doit encore être versé jusqu'à la fin du cycle.`+(missingTours(g)?` Les ${missingTours(g)} tour(s) importés sans détail sont comptés comme réglés.`:"")});
+ b.push({t:"table",cols:[{h:"Membre",w:.34,b:true},{h:"Statut",w:.18,al:"c"},{h:"Cotisé",w:.24,al:"r"},{h:"Reste",w:.24,al:"r"}],rows:d.byMember.map(x=>[x.member.name,{v:x.received?"Servi":"En attente",pill:x.received?"ok":"mut"},money(x.paid),{v:money(x.due),c:x.due>0?"#b7791f":undefined,b:x.due>0}]),total:["TOTAL","",money(d.paid),money(d.due)]});
+ b.push({t:"note",text:`Bilan établi le ${longDate()}. « Reste à cotiser » = ce qui doit encore être versé jusqu'à la fin du cycle.`+(missingTours(g)?` Les ${missingTours(g)} tour(s) importés sans détail sont comptés comme réglés.`:"")});
  return {c:await renderDoc("BILAN GLOBAL DES COTISATIONS",`Tontine « ${g.name} » · Tous les cycles`,b,qrDoc(g,"BILAN GLOBAL",[["Total prévu",money(d.expected)],["Cotisé",money(d.paid)],["Reste à cotiser",money(d.due)]])),name:`Bilan-global-${slug(g.name)}.png`,title:"Bilan global des cotisations",label:g.name};
 }
 async function globalReportExport(kind){
@@ -1399,7 +1488,7 @@ function memberCard(mid){const g=active(),m=g.members.find(x=>x.id===mid);if(!m)
  const W=1000,H=630,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),F="Arial, Helvetica, sans-serif",GOLD="#d9b45a",sp=v=>{try{x.letterSpacing=v}catch(e){}};
  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#1b2030");bg.addColorStop(1,"#0a0c12");x.fillStyle=bg;rrect(x,0,0,W,H,34);x.fill();
  x.save();rrect(x,0,0,W,H,34);x.clip();x.strokeStyle="rgba(217,180,90,.09)";x.lineWidth=2;for(let r=140;r<760;r+=55){x.beginPath();x.arc(W,0,r,0,7);x.stroke()}x.restore();
- x.strokeStyle="rgba(217,180,90,.55)";x.lineWidth=2;rrect(x,18,18,W-36,H-36,26);x.stroke();
+ x.strokeStyle="rgba(217,180,90,.55)";x.lineWidth=2;rrect(x,18,18,W-36,H-36,26);x.stroke();const shn=x.createLinearGradient(0,0,W,H);shn.addColorStop(0,"rgba(255,255,255,.08)");shn.addColorStop(.45,"rgba(255,255,255,0)");shn.addColorStop(1,"rgba(217,180,90,.07)");x.fillStyle=shn;rrect(x,0,0,W,H,34);x.fill();x.fillStyle=GOLD;x.font="bold 15px "+F;sp("5px");x.textAlign="right";x.fillText("SMARTTONTINE",W-60,98);x.textAlign="left";sp("0px");
  x.fillStyle=GOLD;x.font="bold 26px "+F;sp("5px");x.fillText(String(g.name).toUpperCase().slice(0,26),60,98);sp("3px");x.fillStyle="#9aa3b8";x.font="16px "+F;x.fillText("CARTE DE MEMBRE",60,130);sp("0px");
  const cg=x.createLinearGradient(60,170,150,240);cg.addColorStop(0,"#f1d98f");cg.addColorStop(1,"#b8903a");x.fillStyle=cg;rrect(x,60,170,92,68,12);x.fill();x.strokeStyle="rgba(60,40,0,.45)";x.lineWidth=2;[[60,204,152,204],[106,170,106,238]].forEach(l=>{x.beginPath();x.moveTo(l[0],l[1]);x.lineTo(l[2],l[3]);x.stroke()});
  x.fillStyle=GOLD;x.font="bold 15px "+F;sp("4px");x.fillText("MEMBRE",60,320);sp("0px");let fs=54;x.font="bold "+fs+"px "+F;while(x.measureText(m.name).width>520&&fs>28){fs-=2;x.font="bold "+fs+"px "+F}x.fillStyle="#fff";x.fillText(m.name,60,382);
@@ -1534,15 +1623,18 @@ function statementText(g,m){
  return L.join("\n");
 }
 async function statementCanvas(g,m){
- const d=memberData(g,m),blocks=[{t:"h",text:"Situation"},{t:"kv",k:"Statut",v:m.received?"Déjà bénéficié":"Non bénéficié"},{t:"kv",k:"Total prévu",v:money(d.expectedAll)},{t:"kv",k:"Déjà cotisé",v:money(d.paidCash)},{t:"kv",k:"Reste à cotiser",v:money(d.dueAll)}];
+ const d=memberData(g,m),items=[{k:"Total prévu",v:money(d.expectedAll)},{k:"Déjà cotisé",v:money(d.paidCash),tone:"ok"},{k:"Reste à cotiser",v:money(d.dueAll),tone:d.dueAll>0?"warn":"ok"}];
+ if(m.received)items.push({k:"Montant reçu",v:money(d.gotTotal)});
+ const blocks=[{t:"kv",k:"Membre",v:m.name},{t:"kv",k:"Statut",v:m.received?"Déjà bénéficié":"Non bénéficié"}];
  if(d.due>0)blocks.push({t:"kv",k:`Dont tour ${cyclePos(g,d.r)}/${g.members.length}`,v:money(d.due)+(d.lateNow?" · en retard":"")});
  if(d.credit>0)blocks.push({t:"kv",k:"Avance en cours",v:money(d.credit)});
- if(m.received)blocks.push({t:"kv",k:"Montant reçu",v:money(d.gotTotal)});
+ blocks.push({t:"sp",h:6},{t:"stats",items},{t:"progress",label:"Avancement de vos cotisations",pct:d.expectedAll?d.paidCash/d.expectedAll:0});
  blocks.push({t:"h",text:`Paiements (${d.rows.length})`});
- if(d.miss)blocks.push({t:"p",text:`Tours 1 à ${d.miss} : réglés (importés sans détail)`});
- d.rows.forEach(x=>blocks.push({t:"p",text:`Tour ${x.n} · ${dateFR(x.at)} · ${money(x.amount)}${x.adv?" (via avance)":""}${x.extra>0?" · avance "+money(x.extra):""}`}));
- if(!d.rows.length&&!d.miss)blocks.push({t:"p",text:"Aucun paiement enregistré."});
- if(d.cycleRows.length>1){blocks.push({t:"h",text:"Par cycle"});d.cycleRows.forEach(c=>blocks.push({t:"kv",k:`Cycle ${c.cycle}`,v:`Cotisé ${money(c.paid)} · Reste ${money(c.due)}`}))}
+ const prow=[];
+ if(d.miss)prow.push([`T1 à T${d.miss}`,"Importés",{v:"Réglés",pill:"ok"},{v:money(d.miss*g.amount),b:true}]);
+ d.rows.forEach(x=>prow.push([`T${x.n}`,dateFR(x.at).split(" ")[0],x.adv?{v:"Via avance",pill:"warn"}:(x.extra>0?{v:"+ avance "+money(x.extra),pill:"warn"}:{v:"Payé",pill:"ok"}),{v:money(x.amount),b:true}]));
+ blocks.push({t:"table",cols:[{h:"Tour",w:.2,b:true},{h:"Date",w:.26,mut:true},{h:"Mention",w:.28,al:"c"},{h:"Montant",w:.26,al:"r"}],rows:prow.length?prow:[[{v:"Aucun paiement enregistré.",c:"#66736b"}]]});
+ if(d.cycleRows.length>1){blocks.push({t:"h",text:"Par cycle"});blocks.push({t:"table",cols:[{h:"Cycle",w:.3,b:true},{h:"Cotisé",w:.35,al:"r"},{h:"Reste",w:.35,al:"r"}],rows:d.cycleRows.map(c=>[`Cycle ${c.cycle}`,money(c.paid),{v:money(c.due),c:c.due>0?"#b7791f":undefined,b:c.due>0}])})}
  return {c:await renderDoc("RELEVÉ DE COTISATION",`Tontine « ${g.name} » · ${m.name}`,blocks,qrDoc(g,"RELEVÉ DE COTISATION",[["Membre",m.name],["Cotisé",money(d.paidCash)],["Reste à cotiser",money(d.dueAll)]])),name:`Releve-${slug(m.name)}-${slug(g.name)}.png`,title:"Relevé de cotisation",label:m.name};
 }
 async function statementExport(mid,mode){
