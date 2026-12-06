@@ -520,6 +520,8 @@ function shareGroupSummary(){
  t+=`👥 Membres : ${g.members.length}\n💰 Cotisation : ${money(g.amount)}\n✅ Membres à jour : ${nPaid(g,r)}\n⏳ Cotisations restantes : ${pending}\n━━━━━━━━━━━━━━━━━━\n💵 *Montant collecté : ${money(total)}*\n🎯 Cagnotte attendue : ${money(potOf(g))}\n🎁 Bénéficiaire : ${g.members.find(m=>m.id===r.beneficiary)?.name||"À désigner"}\n📅 Édité le : ${new Date().toLocaleDateString("fr-FR")}\n\nMerci pour votre engagement. 🙏`;
  openWA(t);
 }
+function rrect(x,px,py,w,h,r){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath()}
+function fancyBand(x,w,h,col){const gr=x.createLinearGradient(0,0,w,h);gr.addColorStop(0,col||"#08784b");gr.addColorStop(1,"#053b27");x.fillStyle=gr;x.fillRect(0,0,w,h);x.save();x.beginPath();x.rect(0,0,w,h);x.clip();x.fillStyle="rgba(255,255,255,.08)";x.beginPath();x.arc(w-90,h*.2,h*.95,0,7);x.fill();x.beginPath();x.arc(w*.55,h*1.15,h*.7,0,7);x.fill();x.restore();x.fillStyle="#f5c451";x.fillRect(0,h-6,w,6)}
 function receiptCanvas(p){
  const g=active(),r=round(),m=g.members.find(x=>x.id===p.memberId)||{name:p.memberName,phone:""};
  const cycle=r.cycle||g.cycle||1,benefitRounds=g.rounds.filter(x=>x.done&&x.beneficiary===m.id);
@@ -530,10 +532,10 @@ function receiptCanvas(p){
  if(ex>0)lines.push(["Cotisation du tour",money(p.amount)],["Avance (report)",money(ex)]);if(p.advance)lines.push(["Origine","Avance du tour précédent"]);
  const refR=`C${cycle}-T${r.n}-${String(p.order).padStart(3,"0")}`,qm=qrMatrix(qrDoc(g,"REÇU DE COTISATION",[["Réf.",refR],["Membre",m.name],["Montant",money(p.amount+ex)],["Tour/Cycle",r.n+"/"+cycle],["Date",dateFR(p.at)]]));
  const H=Math.max(900,560+lines.length*62+(qm?qrSize(qm,QRS)+150:190)),c=document.createElement("canvas");c.width=1000;c.height=H;const x=c.getContext("2d");
- x.fillStyle="#f4f7f5";x.fillRect(0,0,1000,H);x.fillStyle="#08784b";x.fillRect(0,0,1000,205);x.fillStyle="#fff";x.font="bold 45px Arial";x.fillText("REÇU DE COTISATION",55,85);x.font="26px Arial";x.fillText(g.name,55,140);x.font="18px Arial";x.fillText("DOCUMENT DE SUIVI FINANCIER",55,175);
- x.fillStyle="#fff";x.strokeStyle="#dce6de";x.lineWidth=2;x.fillRect(55,235,890,175);x.strokeRect(55,235,890,175);x.fillStyle="#68776e";x.font="bold 24px Arial";x.fillText("MONTANT ENREGISTRÉ",90,290);x.fillStyle="#08784b";x.font="bold 62px Arial";x.fillText(money(p.amount+ex),90,365);
+ x.fillStyle="#f4f7f5";x.fillRect(0,0,1000,H);fancyBand(x,1000,205);x.fillStyle="#fff";x.font="bold 45px Arial";x.fillText("REÇU DE COTISATION",55,85);x.font="26px Arial";x.fillText(g.name,55,140);x.font="18px Arial";x.fillText("DOCUMENT DE SUIVI FINANCIER",55,175);
+ x.save();x.shadowColor="rgba(8,120,75,.18)";x.shadowBlur=22;x.shadowOffsetY=6;x.fillStyle="#fff";rrect(x,55,235,890,175,22);x.fill();x.restore();x.fillStyle="#f5c451";rrect(x,55,235,12,175,6);x.fill();x.fillStyle="#68776e";x.font="bold 24px Arial";x.fillText("MONTANT ENREGISTRÉ",90,290);x.fillStyle="#08784b";x.font="bold 62px Arial";x.fillText(money(p.amount+ex),90,365);
  let y=465;for(let i=0;i<lines.length;i++){const [k,v]=lines[i];x.fillStyle=i%2?"#ffffff":"#eaf3ee";x.fillRect(55,y-32,890,58);x.fillStyle="#617168";x.font="bold 20px Arial";x.fillText(k.toUpperCase(),75,y);x.fillStyle="#17251d";x.font="bold 23px Arial";let value=String(v);if(x.measureText(value).width>500){x.font="bold 20px Arial"}x.fillText(value,410,y);y+=62;}
- x.fillStyle="#617168";x.font="bold 20px Arial";x.fillText(`PROGRESSION DU CYCLE · TOUR ${pos}/${fig.total} · ${Math.round(fig.pct*100)} %`,75,y+8);x.fillStyle="#dce6de";x.fillRect(75,y+22,850,22);x.fillStyle="#08784b";x.fillRect(75,y+22,850*fig.pct,22);y+=60;
+ x.fillStyle="#617168";x.font="bold 20px Arial";x.fillText(`PROGRESSION DU CYCLE · TOUR ${pos}/${fig.total} · ${Math.round(fig.pct*100)} %`,75,y+8);x.fillStyle="#dce6de";rrect(x,75,y+22,850,22,11);x.fill();if(fig.pct>0){x.fillStyle="#08784b";rrect(x,75,y+22,Math.max(22,850*fig.pct),22,11);x.fill()}y+=60;
  x.fillStyle="#08784b";x.font="bold 25px Arial";x.fillText("✓ Paiement enregistré dans SmartTontine",65,y+30);x.fillStyle="#68776e";x.font="20px Arial";x.fillText("Conservez ce reçu comme preuve de paiement.",65,y+65);
  if(qm){const tot=drawQR(x,qm,65,y+95,QRS);qrCaption(x,65+tot+30,y+135,945-(65+tot+30),"#08784b","Arial")}
  return c;
@@ -799,7 +801,7 @@ function downloadReminderPng(){
  const cq=contactQr(g0,"Bonjour, j'ai payé ma cotisation du tour "+r0.n+" (tontine « "+g0.name+" »).","PAYER / PRÉVENIR LE GÉRANT","Scannez pour prévenir le gérant sur WhatsApp après votre versement."+(g0.deposit?" Dépôt : "+g0.deposit+".":"")),q2=cq?qrMatrix(cq.data,cq.level):null;if(q2)qrRows.push({q:q2,title:cq.title,text:cq.text});
  const extraH=qrRows.reduce((s,it)=>s+qrSize(it.q,QRS)+30,0)+(qrRows.length?20:0);
  c.width=w;c.height=Math.max(650,230+lines.length*lineH+80)+extraH;
- x.fillStyle="#f3f7f4";x.fillRect(0,0,w,c.height);x.fillStyle="#08784b";x.fillRect(0,0,w,175);
+ x.fillStyle="#f3f7f4";x.fillRect(0,0,w,c.height);fancyBand(x,w,175);
  x.fillStyle="#fff";x.font="bold 42px Arial";x.fillText("RAPPEL DE COTISATION",pad,75);
  x.font="24px Arial";x.fillText(active().name, pad,125);
  x.fillStyle="#fff";x.strokeStyle="#dce6de";x.lineWidth=2;x.fillRect(45,205,910,c.height-250);x.strokeRect(45,205,910,c.height-250);
@@ -1044,7 +1046,7 @@ async function renderDoc(title,subtitle,blocks,qr,qr2){
  const rr=(x,a,b,w,hh,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+hh,r);x.arcTo(a+w,b+hh,a,b+hh,r);x.arcTo(a,b+hh,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
  const run=(x,draw)=>{
   const sub=wrap(x,subtitle,`26px ${F}`,CW),band=110+sub.length*36+24;
-  if(draw){x.fillStyle="#f3f7f5";x.fillRect(0,0,W,band);x.fillStyle=acc;x.fillRect(0,0,W,14);x.fillStyle=acc;x.fillRect(0,20,12,band-20);x.fillStyle="#fff";x.fillRect(M-8,32,CW+16,band-48);x.fillStyle=acc;x.font=`bold 42px ${F}`;x.fillText(title,M,82);x.fillStyle="#53665a";x.font=`25px ${F}`;sub.forEach((l,i)=>x.fillText(l,M,130+i*36))}
+  if(draw){fancyBand(x,W,band,acc);x.fillStyle="#fff";x.font=`bold 42px ${F}`;x.fillText(title,M,82);x.fillStyle="#d8eee2";x.font=`25px ${F}`;sub.forEach((l,i)=>x.fillText(l,M,130+i*36))}
   let y=band+34;
   for(const b of blocks){
    if(b.t==="h"){y+=20;const L=wrap(x,b.text,`bold 27px ${F}`,CW);if(draw){x.fillStyle=acc;x.fillRect(M-5,y+4,5,L.length*36+8);x.fillStyle=acc;x.font=`bold 27px ${F}`;L.forEach((l,i)=>x.fillText(l,M+12,y+i*36+26))}y+=L.length*36+10}
@@ -1329,9 +1331,19 @@ function planCard(g){const r=round(g),n0=r.done?r.n+1:r.n,L=[];for(let i=0;i<8;i
 function sharesCard(g){return `<div class="card"><h2>🔢 Parts par membre</h2><p class="hint">Cotisation par part : ${money(g.amount)}. Un membre à 2 parts verse le double et reçoit 2 fois par cycle. Cagnotte d'un tour : ${money(potOf(g))}.</p>${g.members.map(m=>`<div class="row"><div class="grow"><b>${esc(m.name)}</b><small>${money(mdue(g,m.id))} par tour</small></div><input type="number" min="1" max="10" value="${Math.max(1,parseInt(m.shares)||1)}" style="width:70px" onchange="setShares('${m.id}',this.value)"><button class="btn secondary" onclick="memberCard('${m.id}')">🪪 Carte</button></div>`).join("")}</div>`}
 function chartCard(g){const R=g.rounds.slice(-12);if(R.length<1)return"";const W=320,H=130,bw=Math.floor(W/R.length)-4,pts=R.map(r=>{const c=r.payments.filter(p=>!p.void).reduce((a,p)=>a+p.amount,0),e=potOf(g);return{n:r.n,p:e?Math.min(100,Math.round(c/e*100)):0}}),avg=Math.round(pts.reduce((a,x)=>a+x.p,0)/pts.length);
  return `<div class="card"><h2>📈 Évolution</h2><p class="muted">Part de la cagnotte collectée par tour · moyenne ${avg} %</p><svg viewBox="0 0 ${W} ${H+22}" style="width:100%">${pts.map((x,i)=>{const h=x.p/100*H,X=i*(bw+4)+2;return `<rect x="${X}" y="${H-h}" width="${bw}" height="${h}" rx="3" fill="${x.p>=100?"#08784b":x.p>=60?"#a15c00":"#b42318"}"/><text x="${X+bw/2}" y="${H+14}" font-size="9" text-anchor="middle" fill="#637168">${x.n}</text>`}).join("")}</svg><p class="hint">Vert : complet · orange : au moins 60 % · rouge : moins. L'axe indique le numéro du tour.</p></div>`}
-function memberCard(mid){const g=active(),m=g.members.find(x=>x.id===mid);if(!m)return;const t=qrDoc(g,"CARTE MEMBRE",[["Membre",m.name],["Parts",String(Math.max(1,parseInt(m.shares)||1))]]);if(!t)return toast("Activez le QR dans les réglages pour créer une carte.");
- const c=document.createElement("canvas");c.width=900;c.height=520;const x=c.getContext("2d");x.fillStyle="#08784b";x.fillRect(0,0,900,520);x.fillStyle="#fff";x.font="bold 34px Arial";x.fillText("CARTE DE MEMBRE",50,70);x.font="28px Arial";x.fillText(String(g.name).slice(0,28),50,120);x.font="bold 46px Arial";x.fillText(m.name.slice(0,22),50,250);x.font="26px Arial";x.fillText(Math.max(1,parseInt(m.shares)||1)+" part(s) · "+money(mdue(g,m.id))+" par tour",50,300);x.fillText("Émise le "+new Date().toLocaleDateString("fr-FR"),50,470);
- x.fillStyle="#fff";x.fillRect(560,150,300,300);const q=qrMatrix(t);if(q)drawQR(x,q,575,165,270);
+function memberCard(mid){const g=active(),m=g.members.find(x=>x.id===mid);if(!m)return;const sh=Math.max(1,parseInt(m.shares)||1),t=qrDoc(g,"CARTE MEMBRE",[["Membre",m.name],["Parts",String(sh)]]);if(!t)return toast("Activez le QR dans les réglages pour créer une carte.");
+ const W=1000,H=630,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d"),F="Arial, Helvetica, sans-serif",GOLD="#d9b45a",sp=v=>{try{x.letterSpacing=v}catch(e){}};
+ const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#1b2030");bg.addColorStop(1,"#0a0c12");x.fillStyle=bg;rrect(x,0,0,W,H,34);x.fill();
+ x.save();rrect(x,0,0,W,H,34);x.clip();x.strokeStyle="rgba(217,180,90,.09)";x.lineWidth=2;for(let r=140;r<760;r+=55){x.beginPath();x.arc(W,0,r,0,7);x.stroke()}x.restore();
+ x.strokeStyle="rgba(217,180,90,.55)";x.lineWidth=2;rrect(x,18,18,W-36,H-36,26);x.stroke();
+ x.fillStyle=GOLD;x.font="bold 26px "+F;sp("5px");x.fillText(String(g.name).toUpperCase().slice(0,26),60,98);sp("3px");x.fillStyle="#9aa3b8";x.font="16px "+F;x.fillText("CARTE DE MEMBRE",60,130);sp("0px");
+ const cg=x.createLinearGradient(60,170,150,240);cg.addColorStop(0,"#f1d98f");cg.addColorStop(1,"#b8903a");x.fillStyle=cg;rrect(x,60,170,92,68,12);x.fill();x.strokeStyle="rgba(60,40,0,.45)";x.lineWidth=2;[[60,204,152,204],[106,170,106,238]].forEach(l=>{x.beginPath();x.moveTo(l[0],l[1]);x.lineTo(l[2],l[3]);x.stroke()});
+ x.fillStyle=GOLD;x.font="bold 15px "+F;sp("4px");x.fillText("MEMBRE",60,320);sp("0px");let fs=54;x.font="bold "+fs+"px "+F;while(x.measureText(m.name).width>520&&fs>28){fs-=2;x.font="bold "+fs+"px "+F}x.fillStyle="#fff";x.fillText(m.name,60,382);
+ const col=(px,lab,val)=>{x.fillStyle=GOLD;x.font="bold 14px "+F;sp("3px");x.fillText(lab,px,455);sp("0px");x.fillStyle="#fff";x.font="bold 28px "+F;x.fillText(val,px,492)};col(60,"PARTS",String(sh));col(170,"COTISATION",money(mdue(g,m.id)));col(420,"N°",String(m.id).slice(-6).toUpperCase());
+ x.fillStyle="#7d869b";x.font="18px "+F;x.fillText("Émise le "+new Date().toLocaleDateString("fr-FR"),60,570);
+ const q=qrMatrix(t),BX=640,BY=120,BS=300;x.save();x.shadowColor="rgba(0,0,0,.5)";x.shadowBlur=26;x.shadowOffsetY=8;x.fillStyle="#fff";rrect(x,BX,BY,BS,BS+70,22);x.fill();x.restore();
+ if(q){const tot=qrSize(q,260);drawQR(x,q,BX+(BS-tot)/2,BY+(BS-tot)/2,260)}
+ x.fillStyle="#1b2030";x.font="bold 21px "+F;x.textAlign="center";x.fillText("Scanner pour vérifier",BX+BS/2,BY+BS+38);x.fillStyle="#6b7385";x.font="16px "+F;x.fillText("Document scellé SmartTontine",BX+BS/2,BY+BS+60);x.textAlign="left";
  c.toBlob(b=>{if(!b)return toast("Carte impossible.");const f=new File([b],"Carte-"+m.name.replace(/[^a-z0-9]+/gi,"-")+".png",{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"Carte de membre"}).catch(()=>{})}else{const a=document.createElement("a"),u=URL.createObjectURL(f);a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),4000)}},"image/png")}
 function toolsView(g){const r=round(g),late=g.members.filter(m=>isLate(g,r,m)),paid=g.members.filter(m=>isPaid(g,r,m.id)),due=g.members.filter(m=>!isPaid(g,r,m.id)),coll=r.payments.filter(p=>!p.void).reduce((a,p)=>a+p.amount,0),goal=potOf(g);
  const dd=dueDateOf(g,r),ben=r.beneficiary&&g.members.find(m=>m.id===r.beneficiary);
