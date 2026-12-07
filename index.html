@@ -448,7 +448,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 const DBKEY="smarttontine_complete_v2", $=s=>document.querySelector(s);
 let db=load(),tab="home",confirmAction=null;let undoStack=[],prevStr="",pendingLabel=null;
 function load(){try{return JSON.parse(localStorage.getItem(DBKEY))}catch(e){return null}}
-function persist(){try{const cur=JSON.stringify(db);if(pendingLabel&&prevStr&&prevStr!==cur){undoStack.push({snap:prevStr,label:pendingLabel,at:dateNow()});if(undoStack.length>10)undoStack.shift()}pendingLabel=null;prevStr=cur;localStorage.setItem(DBKEY,cur);cloudMarkDirty();return true}catch(e){toast("Stockage saturé : exportez une sauvegarde.");return false}}
+function persist(){try{const cur=JSON.stringify(db);if(pendingLabel&&prevStr&&prevStr!==cur){undoStack.push({snap:prevStr,label:pendingLabel,at:dateNow()});if(undoStack.length>10)undoStack.shift()}pendingLabel=null;prevStr=cur;localStorage.setItem(DBKEY,cur);githubMarkDirty();return true}catch(e){toast("Stockage saturé : exportez une sauvegarde.");return false}}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function money(n){return new Intl.NumberFormat("fr-FR").format(Number(n)||0)+" FCFA"}
 function dateNow(){return new Date().toISOString()}
@@ -466,7 +466,7 @@ function createGroup(){let name=$("#gname").value.trim(),amount=Number($("#amoun
 function newGroupView(){return `<div class="card"><h2>Créer une tontine</h2><label>Nom de la tontine<input id="gname" placeholder="Ex. Tontine familiale"></label><label>Cotisation par membre (FCFA)<input id="amount" type="number" min="1" value="5000"></label><label>Fréquence<select id="freq"><option value="weekly">Hebdomadaire</option><option value="monthly" selected>Mensuelle</option><option value="custom">Personnalisée</option></select></label><label>Tours déjà clôturés (facultatif)<input id="closedN" type="number" min="0" max="200" value="0"></label><p class="hint">Si la tontine a déjà commencé : le prochain tour sera le n° (clôturés + 1). Les bénéficiaires se saisissent ensuite dans Paramètres.</p><button class="btn full" onclick="createGroup()">Créer la tontine</button></div>`}
 function nav(){let items=[["home","🏠","Accueil"],["tour","🔄","Cotisations"],["members","👥","Membres"],["history","📊","Historique"],["reminders","🔔","Rappels"],["tools","🧰","Outils"],["policy","📜","Policy"],["settings","⚙️","Réglages"]];$("#nav").innerHTML=items.map(x=>`<button class="${tab===x[0]?"active":""}" onclick="go('${x[0]}')"><span>${x[1]}</span>${x[2]}</button>`).join("");$("#nav").classList.remove("hidden")}
 function go(t){tab=t;render()}
-function render(){let app=$("#app");if(!db.groups.length){$("#nav").classList.add("hidden");app.innerHTML=undoBar()+`<div class="card"><h2>Bienvenue sur SmartTontine</h2><p class="muted">Créez votre première tontine. Les informations restent sur cet appareil et fonctionnent sans Internet.</p></div>${newGroupView()}`;return}
+function render(){let app=$("#app");if(!db.groups.length){$("#nav").classList.add("hidden");app.innerHTML=undoBar()+`<div class="card"><h2>Bienvenue sur SmartTontine</h2><p class="muted">Créez votre première tontine. Les informations restent sur cet appareil et fonctionnent sans Internet. Connectez GitHub dans Réglages pour synchroniser les données entre appareils.</p></div>${newGroupView()}`;return}
 nav();let g=active(),r=round(g);let paid=nPaid(g,r),all=g.members.length,paidSum=r.payments.reduce((a,p)=>a+p.amount,0),expected=all*g.amount;
 let body="";
 if(tab==="home"){let done=g.rounds.filter(x=>x.done),distributed=done.reduce((a,x)=>a+(x.pot||0),0)+Math.max(0,g.members.filter(m=>m.received).length-done.filter(x=>(x.cycle||1)===g.cycle).length)*potOf(g),pending=g.members.filter(m=>!isPaid(g,r,m.id));
@@ -507,13 +507,13 @@ if(tab==="settings"){body=`<div class="card"><h2>🎨 Apparence et affichage</h2
 </select></label><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="qrToggle" ${qrOn()?"checked":""} onchange="setQrOn(this.checked)"> QR code sur les reçus et documents PNG</label><p class="hint">Vos préférences sont enregistrées sur cet appareil et conservées après fermeture de l'application.</p></div>
 <div class="card"><h2>Paramètres de la tontine</h2><label>Nom<input id="cfgname" value="${esc(g.name)}"></label><label>Montant (FCFA)<input id="cfgamount" type="number" min="1" value="${g.amount}"></label><label>Contact / compte de dépôt<input id="deposit" value="${esc(g.deposit)}" placeholder="Nom ou numéro"></label><label>Date limite / règle de paiement<input id="deadline" value="${esc(g.deadline)}" placeholder="Ex. le 5 de chaque mois"></label><label>Échéance du tour en cours (date précise)<input id="roundDue" type="date" value="${esc(r.dueDate||"")}"></label><p class="hint">${autoDue(g,r)?"Laissez vide pour utiliser l'échéance automatique : "+fmtLong(autoDue(g,r))+".":"Renseignez une date pour activer le suivi des retards sur ce tour."} Elle est reportée automatiquement au tour suivant.</p><label>Lien d’invitation du groupe WhatsApp<input id="grouplink" type="url" value="${esc(g.groupLink)}" placeholder="https://chat.whatsapp.com/..." /></label><p class="hint">Collez ici le lien d’invitation WhatsApp du groupe. Enregistrez les paramètres avant d’utiliser le rappel groupé.</p><button class="btn full" onclick="saveSettings()">Enregistrer les paramètres</button></div>
 ${importedCard(g)}<div class="card"><h2>Gestion des tontines</h2><label>Changer de tontine<select onchange="switchGroup(this.value)">${db.groups.map(x=>`<option value="${x.id}" ${x.id===g.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label><h3>Mes tontines</h3>${db.groups.map(x=>`<div class="row"><div class="grow"><b>${esc(x.name)}</b><small>${x.members.length} membre(s) · ${x.rounds.length} tour(s) · ${money(x.amount)}</small></div>${x.id===g.id?'<span class="pill">Active</span>':''}<button class="btn danger" onclick="deleteGroup('${x.id}')">Supprimer</button></div>`).join("")}${newGroupView()}<button class="btn secondary full" onclick="exportBackup()">⬇️ Exporter la sauvegarde JSON</button><label>Restaurer une sauvegarde JSON<input id="restoreFile" type="file" accept="application/json,.json" onchange="importBackup(event)"></label><button class="btn secondary full" onclick="exportCSV()">Exporter les paiements en CSV</button><button class="btn secondary full" onclick="installApp()">Installer l'application</button><p class="hint">Les données sont stockées localement dans ce navigateur. Exportez régulièrement une sauvegarde vers un autre support.</p></div>
-${cloudCard()}${penaltyCard()}${registryCard()}${linksCard()}${backupCard()}${pinCard()}<div class="card"><h2>Sécurité et maintenance</h2><button class="btn danger" onclick="resetAll()">Réinitialiser toutes les données</button><p class="hint">La réinitialisation est définitive si aucune sauvegarde n'a été exportée.</p></div>`}
+${githubSyncCard()}${penaltyCard()}${registryCard()}${linksCard()}${backupCard()}${pinCard()}<div class="card"><h2>Sécurité et maintenance</h2><button class="btn danger" onclick="resetAll()">Réinitialiser toutes les données</button><p class="hint">La réinitialisation est définitive si aucune sauvegarde n'a été exportée.</p></div>`}
 if(tab==="tools")body=toolsView(g);if(tab==="policy")body=policyView(g);
 app.innerHTML=undoBar()+(tab==="home"?backupBanner():"")+body;if(tab==="policy")initSigPad();makeAccordions();
  if(tab==="settings"){
   $("#themeChoice").value=["green","blue","violet","orange","dark"].includes(db.theme)?db.theme:"green";
   $("#displayChoice").value=["comfortable","compact"].includes(db.display)?db.display:"comfortable";
-   if(cloudSession?.access_token)cloudStatus(navigator.onLine?"Connecté — synchronisation automatique active":"Hors connexion — modifications conservées.");
+   githubRefreshStatus();
  }
 }
 
@@ -1728,158 +1728,116 @@ function undoLast(){
 }
 
 
-/* ===== SmartTontine Cloud : mode local + synchronisation Supabase facultative ===== */
-const CLOUD_CFG_KEY="smarttontine_cloud_config_v1", CLOUD_SESSION_KEY="smarttontine_cloud_session_v1";
-const CLOUD_DIRTY_KEY="smarttontine_cloud_dirty_v1", CLOUD_VERSION_KEY="smarttontine_cloud_version_v1";
-let cloudConfig=cloudLoad(CLOUD_CFG_KEY,{url:"",anonKey:"",workspaceId:""});
-let cloudSession=cloudLoad(CLOUD_SESSION_KEY,null), cloudVersion=Number(localStorage.getItem(CLOUD_VERSION_KEY)||0);
-let cloudBusy=false, cloudSuppressDirty=false, cloudSyncTimer=null;
-function cloudLoad(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
-function cloudDirty(){return localStorage.getItem(CLOUD_DIRTY_KEY)==="1"}
-function cloudMarkDirty(){
- if(cloudSuppressDirty)return;
- localStorage.setItem(CLOUD_DIRTY_KEY,"1");
- cloudStatus("Modifications locales en attente de synchronisation.");
- if(cloudSession&&navigator.onLine){clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>cloudSyncNow(false),2500)}
+/* ===== SmartTontine GitHub Sync : stockage chiffré dans le dépôt actuel ===== */
+const GH_CFG_KEY="smarttontine_github_config_v1",GH_TOKEN_KEY="smarttontine_github_token_session",GH_PASS_KEY="smarttontine_github_pass_session",GH_SHA_KEY="smarttontine_github_sha_session",GH_DIRTY_KEY="smarttontine_github_dirty_v1";
+let ghConfig=githubLoad(GH_CFG_KEY,{owner:"issouf-sangare-cloud",repo:"smartontine",branch:"main",path:"data/smarttontine.enc.json"});
+let ghBusy=false,ghSuppressDirty=false,ghTimer=null;
+function githubLoad(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
+function githubToken(){try{return sessionStorage.getItem(GH_TOKEN_KEY)||""}catch(e){return""}}
+function githubPass(){try{return sessionStorage.getItem(GH_PASS_KEY)||""}catch(e){return""}}
+function githubSha(){try{return sessionStorage.getItem(GH_SHA_KEY)||""}catch(e){return""}}
+function githubDirty(){return localStorage.getItem(GH_DIRTY_KEY)==="1"}
+function githubStatus(msg,kind="info"){const e=$("#githubStatus");if(e){e.textContent=msg;e.style.color=kind==="ok"?"var(--green)":kind==="err"?"var(--red)":"var(--muted)"}}
+function githubRefreshStatus(){if(!$("#githubStatus"))return;githubStatus(githubToken()&&githubPass()?(navigator.onLine?"Session GitHub prête — synchronisation automatique":"Hors connexion — modifications conservées localement"):(githubDirty()?"Modifications locales en attente — connectez GitHub":"Non connecté — renseignez les accès administrateur"))}
+function githubSyncCard(){
+ const connected=!!(githubToken()&&githubPass());
+ return `<div class="card"><h2>🐙 Synchronisation GitHub</h2>
+ <p class="muted">Les données SmartTontine sont chiffrées avec AES-GCM avant leur envoi dans le dépôt GitHub. Les modifications restent enregistrées localement et sont envoyées automatiquement dès que cet appareil est connecté.</p>
+ <p><b>État :</b> <span id="githubStatus">${connected?"Session GitHub prête":"Non connecté — renseignez les accès administrateur"}</span></p>
+ <label>Propriétaire GitHub<input id="ghOwner" value="${esc(ghConfig.owner||"")}" autocomplete="off"></label>
+ <label>Dépôt GitHub<input id="ghRepo" value="${esc(ghConfig.repo||"")}" autocomplete="off"></label>
+ <label>Branche<input id="ghBranch" value="${esc(ghConfig.branch||"main")}" autocomplete="off"></label>
+ <label>Fichier de données chiffrées<input id="ghPath" value="${esc(ghConfig.path||"data/smarttontine.enc.json")}" autocomplete="off"></label>
+ <label>Jeton GitHub Fine-grained<input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+ <label>Phrase secrète de chiffrement<input id="ghPass" type="password" autocomplete="new-password" placeholder="12 caractères minimum"></label>
+ <p class="hint">Le jeton et la phrase secrète sont conservés uniquement dans la session de cet onglet. Ils ne sont jamais écrits dans le dépôt ni dans le code. Après fermeture de la session, reconnectez cet appareil. Utilisez une phrase secrète identique sur tous les appareils administrateurs.</p>
+ <button class="btn full" onclick="githubConnect()">🔐 Connecter cet appareil</button>
+ <div class="grid" style="margin-top:8px"><button class="btn secondary" onclick="githubSyncNow(true)">🔄 Synchroniser</button><button class="btn secondary" onclick="githubPull(true)">⬇️ Récupérer GitHub</button><button class="btn secondary full" onclick="githubPublishLocal()">⬆️ Publier cet appareil</button></div>
+ <button class="btn danger full" onclick="githubDisconnect()">Déconnecter cet appareil</button>
+ <p class="hint">Créez un jeton Fine-grained limité au seul dépôt <b>${esc(ghConfig.repo||"smartontine")}</b> avec <b>Contents : Read and write</b> et <b>Metadata : Read-only</b>. N'utilisez jamais de jeton service ou d'accès à tous les dépôts.</p>
+ <p class="hint">Le dépôt du site GitHub Pages est généralement public : le fichier chiffré sera visible et téléchargeable, mais son contenu restera illisible sans la phrase secrète. Ne perdez pas cette phrase. Le chiffrement ne remplace pas la protection de vos appareils.</p>
+ <p class="hint">Les espaces membres partagés restent des relevés instantanés : sans serveur, ils ne se mettent pas à jour en direct après chaque cotisation.</p></div>`;
 }
-function cloudStatus(msg,kind="info"){
- const e=$("#cloudStatus");if(e){e.textContent=msg;e.style.color=kind==="ok"?"var(--green)":kind==="err"?"var(--red)":"var(--muted)"}
+function githubSaveConfig(){
+ const owner=( $("#ghOwner")?.value||"").trim(),repo=($("#ghRepo")?.value||"").trim(),branch=($("#ghBranch")?.value||"main").trim(),path=($("#ghPath")?.value||"").trim().replace(/^\/+/,"");
+ if(!/^[A-Za-z0-9-]+$/.test(owner)||!/^[A-Za-z0-9_.-]+$/.test(repo)||!/^[A-Za-z0-9._/-]+$/.test(branch)||!path||path.split("/").some(x=>!x||x===".."||x===".")||path.includes("\\")){toast("Paramètres GitHub invalides.");return false}
+ const changed=owner!==ghConfig.owner||repo!==ghConfig.repo||branch!==ghConfig.branch||path!==ghConfig.path;
+ ghConfig={owner,repo,branch,path};localStorage.setItem(GH_CFG_KEY,JSON.stringify(ghConfig));
+ if(changed){sessionStorage.removeItem(GH_SHA_KEY);localStorage.setItem(GH_DIRTY_KEY,"1")}
+ return true;
 }
-function cloudCard(){
- const connected=!!(cloudSession&&cloudSession.access_token);
- return `<div class="card"><h2>☁️ Synchronisation multi-téléphones</h2>
- <p class="muted">SmartTontine reste utilisable hors connexion. Supabase est facultatif : sans configuration, le mode local continue normalement.</p>
- <p><b>État :</b> <span id="cloudStatus">${connected?"Session enregistrée — vérification nécessaire":"Mode local — Supabase non connecté"}</span></p>
- <label>URL du projet Supabase<input id="cloudUrl" type="url" placeholder="https://xxxxx.supabase.co" value="${esc(cloudConfig.url||"")}"></label>
- <label>Clé publique (anon ou publishable)<input id="cloudAnon" type="password" autocomplete="off" placeholder="Clé publique Supabase" value="${esc(cloudConfig.anonKey||"")}"></label>
- <label>Identifiant de l'espace SmartTontine (UUID)<input id="cloudWorkspace" value="${esc(cloudConfig.workspaceId||"")}" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"></label>
- <button class="btn secondary full" onclick="cloudSaveConfig()">Enregistrer la configuration</button>
- <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
- <label>Email du compte administrateur / trésorier<input id="cloudEmail" type="email" autocomplete="username" placeholder="adresse@email.com"></label>
- <label>Mot de passe<input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Mot de passe Supabase"></label>
- <button class="btn full" onclick="cloudLogin()">Se connecter et vérifier l'espace</button>
- <div class="grid" style="margin-top:8px">
- <button class="btn secondary" onclick="cloudSyncNow(true)">🔄 Synchroniser</button>
- <button class="btn secondary" onclick="cloudPull(true)">⬇️ Récupérer du serveur</button>
- <button class="btn secondary full" onclick="cloudPublishLocal()">⬆️ Publier cet appareil sur le serveur</button>
- </div>
- <button class="btn secondary full" onclick="cloudLogout()">Déconnecter cet appareil</button>
- <p class="hint">Pour activer les liens membres fixes et protégés par code, exécutez aussi le fichier SQL smarttontine_member_portals.sql dans Supabase. La clé publique peut être présente dans l'application si les règles RLS SQL sont activées. Ne jamais utiliser la clé service_role. Le mot de passe n'est pas enregistré dans SmartTontine. Les données restent sur cet appareil jusqu'à confirmation du serveur.</p>
- </div>`;
-}
-function cloudSaveConfig(){
- const url=($("#cloudUrl")?.value||"").trim().replace(/\/+$/,""), anonKey=($("#cloudAnon")?.value||"").trim(), workspaceId=($("#cloudWorkspace")?.value||"").trim();
- if(url&&!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url))return toast("URL Supabase invalide. Utilisez https://xxxxx.supabase.co");
- if(url&&(!anonKey||!/^([0-9a-f]{8}-[0-9a-f-]{27,}|sb_publishable_)/i.test(anonKey)))return toast("Renseignez une clé publique Supabase valide.");
- if(workspaceId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workspaceId))return toast("Identifiant d'espace UUID invalide.");
- const changed=cloudConfig.workspaceId!==workspaceId||cloudConfig.url!==url;cloudConfig={url,anonKey,workspaceId};if(changed){cloudVersion=0;localStorage.setItem(CLOUD_VERSION_KEY,"0");cloudSession=null;localStorage.removeItem(CLOUD_SESSION_KEY);}localStorage.setItem(CLOUD_CFG_KEY,JSON.stringify(cloudConfig));cloudStatus(url?"Configuration enregistrée. Connectez-vous.":"Mode local actif.","ok");toast("Configuration enregistrée.");
-}
-function cloudReady(){return !!(cloudConfig.url&&cloudConfig.anonKey&&cloudConfig.workspaceId)}
-async function cloudFetch(path,opts={},auth=true){
- if(!cloudReady())throw Error("Configurez d'abord Supabase.");
- const headers={"apikey":cloudConfig.anonKey,"Content-Type":"application/json",...(opts.headers||{})};
- if(auth){if(!cloudSession?.access_token)throw Error("Connectez-vous à Supabase.");headers.Authorization="Bearer "+cloudSession.access_token}
- const res=await fetch(cloudConfig.url+path,{...opts,headers});
+async function githubApi(method,path,body){
+ const token=githubToken();if(!token)throw Error("Connectez cet appareil avec un jeton GitHub.");
+ const headers={"Accept":"application/vnd.github+json","Authorization":"Bearer "+token,"X-GitHub-Api-Version":"2022-11-28"};if(body)headers["Content-Type"]="application/json";
+ const res=await fetch("https://api.github.com"+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:"no-store"});
  const raw=await res.text();let data=null;try{data=raw?JSON.parse(raw):null}catch(e){data=raw}
- if(!res.ok)throw Error(data?.message||data?.msg||data?.hint||("Erreur Supabase HTTP "+res.status));
+ if(!res.ok){if(res.status===401||res.status===403)throw Error("Accès GitHub refusé. Vérifiez le jeton et ses permissions Contents.");if(res.status===404)throw Object.assign(Error("Dépôt ou fichier GitHub introuvable. Vérifiez le propriétaire, le dépôt et la branche."),{status:404});if(res.status===409||res.status===422)throw Object.assign(Error("Conflit GitHub : le fichier a changé. Récupérez la dernière version avant de republier."),{status:res.status});throw Error(data?.message||("Erreur GitHub HTTP "+res.status))}
  return data;
 }
-async function cloudLogin(){
+function githubFileApiPath(){return "/repos/"+encodeURIComponent(ghConfig.owner)+"/"+encodeURIComponent(ghConfig.repo)+"/contents/"+ghConfig.path.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(ghConfig.branch)}
+function githubBase64Encode(text){const bytes=new TextEncoder().encode(text);let bin="";for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(bin)}
+function githubBase64Decode(text){const bin=atob(String(text||"").replace(/\s/g,""));const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));return new TextDecoder().decode(bytes)}
+async function githubReadMeta(){try{return await githubApi("GET",githubFileApiPath())}catch(e){if(e.status===404)return null;throw e}}
+async function githubReadRemote(){
+ const r=await githubReadMeta();if(!r)return null;if(!r.content)throw Error("Le fichier de données est trop volumineux pour cette lecture GitHub (limite de contenu API). Exportez une sauvegarde et contactez-moi pour adapter le stockage.");
+ const envelope=JSON.parse(githubBase64Decode(r.content));if(!envelope||envelope.smartTontineEnc!==1)throw Error("Le fichier distant n'est pas une sauvegarde chiffrée SmartTontine reconnue.");
+ const payload=JSON.parse(await decryptBackup(envelope,githubPass()));if(!payload||!Array.isArray(payload.groups)||!Array.isArray(payload.audit))throw Error("Les données déchiffrées ne sont pas valides.");
+ return{sha:r.sha,payload,updated:r.last_commit?.committer?.date||""};
+}
+function githubPayload(){const copy=JSON.parse(JSON.stringify(db||{}));delete copy.pin;delete copy.lastBackup;return copy}
+async function githubWriteRemote(expectedSha){
+ if(!githubToken()||!githubPass())throw Error("Connectez cet appareil et saisissez la phrase secrète.");
+ const encrypted=await encryptBackup(JSON.stringify(githubPayload()),githubPass());const current=await githubReadMeta();
+ if((current?.sha||"")!==(expectedSha||""))throw Error("Conflit détecté : le fichier GitHub a été modifié sur un autre appareil. Récupérez la version distante avant de republier.");
+ const endpoint="/repos/"+encodeURIComponent(ghConfig.owner)+"/"+encodeURIComponent(ghConfig.repo)+"/contents/"+ghConfig.path.split("/").map(encodeURIComponent).join("/");
+ const body={message:"SmartTontine : synchronisation chiffrée",content:githubBase64Encode(encrypted),branch:ghConfig.branch};if(current?.sha)body.sha=current.sha;
+ const saved=await githubApi("PUT",endpoint,body);sessionStorage.setItem(GH_SHA_KEY,saved.content.sha);localStorage.removeItem(GH_DIRTY_KEY);githubStatus("Synchronisé — sauvegarde GitHub confirmée","ok");return true;
+}
+function githubMarkDirty(){if(ghSuppressDirty)return;localStorage.setItem(GH_DIRTY_KEY,"1");if(githubToken()&&githubPass()&&navigator.onLine){clearTimeout(ghTimer);ghTimer=setTimeout(()=>githubSyncNow(false),1000)}}
+async function githubConnect(){
  try{
-  cloudSaveConfig();if(!cloudReady())return;
-  const email=$("#cloudEmail").value.trim(),password=$("#cloudPassword").value;
-  if(!email||!password)return toast("Saisissez l'email et le mot de passe.");
-  cloudStatus("Connexion en cours…");
-  const data=await cloudFetch("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email,password})},false);
-  cloudSession={access_token:data.access_token,refresh_token:data.refresh_token,user:data.user,expires_at:Date.now()+(data.expires_in||3600)*1000};
-  localStorage.setItem(CLOUD_SESSION_KEY,JSON.stringify(cloudSession));
-  const rows=await cloudFetch(`/rest/v1/smarttontine_access?workspace_id=eq.${encodeURIComponent(cloudConfig.workspaceId)}&user_id=eq.${encodeURIComponent(data.user.id)}&select=role`);
-  if(!rows?.length){localStorage.removeItem(CLOUD_SESSION_KEY);cloudSession=null;throw Error("Ce compte n'est pas autorisé dans cet espace. Vérifiez smarttontine_access.");}
-  $("#cloudPassword").value="";
-  cloudStatus("Connecté — rôle : "+rows[0].role,"ok");toast("Connexion Supabase réussie.");
-  await cloudSyncNow(false);
- }catch(e){cloudStatus(e.message,"err");toast("Connexion impossible : "+e.message)}
+  if(!githubSaveConfig())return;const token=( $("#ghToken")?.value||"").trim(),pass=($("#ghPass")?.value||"");
+  if(!token||pass.length<12)return toast("Saisissez le jeton GitHub et une phrase secrète d'au moins 12 caractères.");if(!window.crypto?.subtle)return toast("Le chiffrement nécessite HTTPS.");
+  sessionStorage.setItem(GH_TOKEN_KEY,token);sessionStorage.setItem(GH_PASS_KEY,pass);githubStatus("Vérification des accès GitHub…");
+  await githubApi("GET","/repos/"+encodeURIComponent(ghConfig.owner)+"/"+encodeURIComponent(ghConfig.repo));
+  $("#ghToken").value="";$("#ghPass").value="";await githubSyncNow(true);
+ }catch(e){sessionStorage.removeItem(GH_TOKEN_KEY);sessionStorage.removeItem(GH_PASS_KEY);githubStatus(e.message,"err");toast("Connexion GitHub impossible : "+e.message)}
 }
-async function cloudLogout(){
- cloudSession=null;localStorage.removeItem(CLOUD_SESSION_KEY);cloudStatus("Déconnecté. Le mode local reste disponible.","ok");toast("Déconnexion effectuée.");
+function githubApplyPayload(payload){
+ if(!payload||!Array.isArray(payload.groups)||!Array.isArray(payload.audit))throw Error("Données reçues de GitHub invalides.");
+ const prefs={pin:db?.pin,theme:db?.theme,display:db?.display,lastBackup:db?.lastBackup,backupDays:db?.backupDays};db=payload;Object.entries(prefs).forEach(([k,v])=>{if(v!==undefined)db[k]=v});
+ init();applyAppearance();ghSuppressDirty=true;try{const cur=JSON.stringify(db);localStorage.setItem(DBKEY,cur);prevStr=cur;localStorage.removeItem(GH_DIRTY_KEY)}finally{ghSuppressDirty=false}
 }
-async function cloudReadRemote(){
- const rows=await cloudFetch(`/rest/v1/smarttontine_sync?workspace_id=eq.${encodeURIComponent(cloudConfig.workspaceId)}&select=workspace_id,payload,version,updated_at`);
- return rows?.[0]||null;
+async function githubSyncNow(manual=false){
+ if(ghBusy)return;if(!githubToken()||!githubPass()){if(manual)toast("Connectez cet appareil dans Réglages.");return}if(!navigator.onLine){githubStatus("Hors connexion — modifications conservées localement.");return}
+ ghBusy=true;try{
+  githubStatus("Vérification de la version GitHub…");const remote=await githubReadRemote(),baseline=githubSha(),dirty=githubDirty();
+  if(!remote){await githubWriteRemote("");if(manual)toast("Première sauvegarde chiffrée créée sur GitHub.");return}
+  if(!baseline){if(!db.groups?.length){githubApplyPayload(remote.payload);sessionStorage.setItem(GH_SHA_KEY,remote.sha);githubStatus("Données récupérées depuis GitHub","ok");render();return}
+   githubStatus("Une sauvegarde existe déjà sur GitHub. Choisissez de la récupérer ou de publier cet appareil.","err");if(manual)toast("Pour éviter toute perte, choisissez explicitement Récupérer GitHub ou Publier cet appareil.");return}
+  if(dirty){if(remote.sha!==baseline){githubStatus("Conflit : GitHub a changé depuis la dernière synchronisation. Aucune donnée écrasée.","err");if(manual)toast("Conflit détecté. Exportez une sauvegarde, puis récupérez ou comparez les données.");return}
+   await githubWriteRemote(baseline);if(manual)toast("Modifications enregistrées sur GitHub.");return}
+  if(remote.sha!==baseline){githubApplyPayload(remote.payload);sessionStorage.setItem(GH_SHA_KEY,remote.sha);githubStatus("Mise à jour récupérée depuis GitHub","ok");render()}else githubStatus("Tout est synchronisé avec GitHub","ok");
+ }catch(e){githubStatus(e.message,"err");if(manual)toast("Synchronisation GitHub : "+e.message)}finally{ghBusy=false}
 }
-function cloudPayload(){
- const copy=JSON.parse(JSON.stringify(db||{}));
- delete copy.pin;delete copy.lastBackup;
- return copy;
+async function githubPull(manual=false){
+ try{if(!navigator.onLine)throw Error("Pas de connexion Internet.");if(!githubToken()||!githubPass())throw Error("Connectez cet appareil.");const remote=await githubReadRemote();if(!remote)throw Error("Aucune sauvegarde GitHub à récupérer.");
+  if(!confirm("Remplacer les données locales par celles de GitHub ? Exportez d'abord une sauvegarde locale pour conserver une copie."))return;
+  githubApplyPayload(remote.payload);sessionStorage.setItem(GH_SHA_KEY,remote.sha);githubStatus("Données récupérées depuis GitHub","ok");render();toast("Récupération GitHub terminée.");
+ }catch(e){githubStatus(e.message,"err");toast(e.message)}
 }
-function cloudApplyPayload(payload){
- if(!payload||!Array.isArray(payload.groups))throw Error("Données reçues du serveur invalides.");
- const localPrefs={pin:db?.pin,theme:db?.theme,display:db?.display,lastBackup:db?.lastBackup,backupDays:db?.backupDays};
- db=payload;
- Object.entries(localPrefs).forEach(([k,v])=>{if(v!==undefined)db[k]=v});
- init();applyAppearance();cloudSuppressDirty=true;persist();cloudSuppressDirty=false;
- localStorage.removeItem(CLOUD_DIRTY_KEY);
+async function githubPublishLocal(){
+ try{if(!navigator.onLine)throw Error("Pas de connexion Internet.");if(!githubToken()||!githubPass())throw Error("Connectez cet appareil.");
+  if(!confirm("Publier les données locales et remplacer la sauvegarde partagée sur GitHub ? Exportez d'abord une sauvegarde locale."))return;
+  const remote=await githubReadMeta();await githubWriteRemote(remote?.sha||"");toast("Données locales publiées sur GitHub.");
+ }catch(e){githubStatus(e.message,"err");toast("Publication impossible : "+e.message)}
 }
-async function cloudPush(expectedVersion){
- const ok=await cloudFetch("/rest/v1/rpc/smarttontine_save",{method:"POST",body:JSON.stringify({p_workspace_id:cloudConfig.workspaceId,p_payload:cloudPayload(),p_expected_version:expectedVersion})});
- if(ok!==true)throw Error("Conflit de synchronisation : les données du serveur ont changé. Récupérez-les ou vérifiez avant de republier.");
- const remote=await cloudReadRemote();cloudVersion=Number(remote?.version||0);localStorage.setItem(CLOUD_VERSION_KEY,String(cloudVersion));localStorage.removeItem(CLOUD_DIRTY_KEY);
- await portalPublishRemote();
- cloudStatus("Synchronisé — dernière version "+cloudVersion,"ok");return true;
-}
-async function cloudPull(force=false){
- try{
-  if(!navigator.onLine)throw Error("Pas de connexion Internet.");
-  const remote=await cloudReadRemote();if(!remote)throw Error("Aucune donnée distante à récupérer.");
-  if(cloudDirty()&&!force&&!confirm("Des modifications locales ne sont pas encore synchronisées. Remplacer ces modifications par les données du serveur ?"))return;
-  if(force&&!confirm("Remplacer les données de cet appareil par la version du serveur ? Une sauvegarde locale est recommandée."))return;
-  cloudApplyPayload(remote.payload);cloudVersion=Number(remote.version||0);localStorage.setItem(CLOUD_VERSION_KEY,String(cloudVersion));
-  cloudStatus("Données récupérées — version "+cloudVersion,"ok");render();toast("Synchronisation descendante terminée.");
- }catch(e){cloudStatus(e.message,"err");toast(e.message)}
-}
-async function cloudPublishLocal(){
- try{
-  if(!navigator.onLine)throw Error("Pas de connexion Internet.");
-  if(!cloudSession?.access_token)throw Error("Connectez-vous à Supabase.");
-  if(!confirm("ATTENTION : cette action remplacera les données partagées sur le serveur par celles de cet appareil. Faites d'abord une sauvegarde JSON. Continuer ?"))return;
-  const remote=await cloudReadRemote();
-  await cloudPush(Number(remote?.version||0));
-  toast("Les données de cet appareil ont été publiées sur le serveur.");
- }catch(e){cloudStatus(e.message,"err");toast("Publication impossible : "+e.message)}
-}
-async function cloudSyncNow(manual=false){
- if(cloudBusy)return;
- if(!cloudReady()||!cloudSession?.access_token){if(manual)toast("Mode local : configurez Supabase pour synchroniser.");return}
- if(!navigator.onLine){cloudStatus("Hors connexion — données conservées sur cet appareil.");return}
- cloudBusy=true;
- try{
-  cloudStatus("Vérification de la synchronisation…");
-  const remote=await cloudReadRemote();
-  if(!remote){
-   await cloudPush(0);toast("Première sauvegarde envoyée au serveur.");return;
-  }
-  const serverVersion=Number(remote.version||0);
-  if(cloudVersion===0&&db?.groups?.length&&remote.payload?.groups?.length){
-   cloudStatus("Deux jeux de données existent. Choisissez de récupérer le serveur ou de publier cet appareil.","err");
-   if(manual)toast("Choisissez explicitement quelle version conserver.");
-   return;
-  }
-  if(cloudDirty()){
-   if(serverVersion!==cloudVersion&&cloudVersion!==0){
-    cloudStatus("Conflit détecté : le serveur a été modifié sur un autre appareil. Aucune donnée écrasée.","err");
-    if(manual)toast("Conflit détecté. Récupérez le serveur après sauvegarde locale.");
-    return;
-   }
-   await cloudPush(serverVersion);if(manual)toast("Données envoyées et confirmées par le serveur.");
-  }else if(serverVersion!==cloudVersion||cloudVersion===0){
-   cloudApplyPayload(remote.payload);cloudVersion=serverVersion;localStorage.setItem(CLOUD_VERSION_KEY,String(cloudVersion));
-   cloudStatus("Mis à jour depuis le serveur — version "+cloudVersion,"ok");render();
-  }else cloudStatus("Tout est synchronisé — version "+cloudVersion,"ok");
- }catch(e){cloudStatus(e.message,"err");if(manual)toast("Synchronisation : "+e.message)}
- finally{cloudBusy=false}
-}
-window.addEventListener("online",()=>cloudSyncNow(false));
-setInterval(()=>{if(cloudSession?.access_token)cloudSyncNow(false)},30000);
+function githubDisconnect(){sessionStorage.removeItem(GH_TOKEN_KEY);sessionStorage.removeItem(GH_PASS_KEY);sessionStorage.removeItem(GH_SHA_KEY);githubStatus("Appareil déconnecté. Les données locales restent disponibles.");toast("Session GitHub supprimée de cet onglet.")}
+window.addEventListener("online",()=>githubSyncNow(false));
+setInterval(()=>{if(githubToken()&&githubPass())githubSyncNow(false)},30000);
+
+/* Nettoyage des anciennes clés Supabase : la synchronisation utilise désormais GitHub. */
+try{["smarttontine_cloud_config_v1","smarttontine_cloud_session_v1","smarttontine_cloud_dirty_v1","smarttontine_cloud_version_v1"].forEach(k=>localStorage.removeItem(k));}catch(e){}
 
 /* ===== Liens : espace membre, vérification publique ===== */
 function siteBase(){try{const c=String(db.siteUrl||"").trim();if(/^https?:\/\//i.test(c))return c.split("#")[0];if(/^https?:$/.test(location.protocol))return location.href.split("#")[0].split("?")[0]}catch(e){}return""}
@@ -1932,8 +1890,9 @@ function portalData(g,m){
 async function zipB64(str){try{if(!window.CompressionStream)return"";const u=new Uint8Array(await new Response(new Blob([new TextEncoder().encode(str)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());let s="";u.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch(e){return""}}
 async function unzipB64(t){t=String(t).replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";const b=Uint8Array.from(atob(t),c=>c.charCodeAt(0));return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()}
 async function portalLink(g,m){
- const base=siteBase();if(!base||!cloudReady()||!cloudSession?.access_token||!m.portalId||!m.portalPinHash)return"";
- return base+"#p="+m.portalId+"."+b64uEnc(JSON.stringify({url:cloudConfig.url,key:cloudConfig.anonKey}))
+ const base=siteBase();if(!base)return"";
+ const snapshot=JSON.stringify(portalData(g,m)),compressed=await zipB64(snapshot);
+ return base+(compressed?"#c="+compressed:"#m="+b64uEnc(snapshot));
 }
 async function setupMemberPortal(m){
  let pin=prompt("Définissez un code secret à 4 chiffres pour "+m.name+". Communiquez-le séparément du lien.");
@@ -1943,58 +1902,14 @@ async function setupMemberPortal(m){
  m.portalId=m.portalId||("st"+id()+id());m.portalPinSalt=salt;m.portalPinHash=hash;
  persist();return true;
 }
-async function portalPublishRemote(){
- if(!cloudReady()||!cloudSession?.access_token)return;
- const rows=[];
- (db.groups||[]).forEach(g=>(g.members||[]).forEach(m=>{
-  if(!m.portalId||!m.portalPinHash||!m.portalPinSalt)return;
-  const d=portalData(g,m),seal=qrSeal(g,JSON.stringify(d));
-  rows.push({id:m.portalId,pin_hash:m.portalPinHash,pin_salt:m.portalPinSalt,payload:{d,s:seal},group_name:g.name,member_name:m.name});
- }));
- if(!rows.length)return;
- await cloudFetch("/rest/v1/rpc/smarttontine_publish_member_portals",{method:"POST",body:JSON.stringify({p_workspace_id:cloudConfig.workspaceId,p_portals:rows})});
-}
-async function portalCacheKey(pin,salt){
- const enc=new TextEncoder(),base=await crypto.subtle.importKey("raw",enc.encode(pin),"PBKDF2",false,["deriveKey"]);
- return crypto.subtle.deriveKey({name:"PBKDF2",salt:enc.encode(salt),iterations:310000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
-}
-async function portalCacheEncrypt(P,pin,salt){
- const iv=crypto.getRandomValues(new Uint8Array(12)),key=await portalCacheKey(pin,salt),plain=new TextEncoder().encode(JSON.stringify(P));
- const data=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,plain);
- return{salt,iv:Array.from(iv),cipher:Array.from(new Uint8Array(data))};
-}
-async function portalCacheDecrypt(cache,pin){
- try{const key=await portalCacheKey(pin,cache.salt),plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(cache.iv)},key,new Uint8Array(cache.cipher));return JSON.parse(new TextDecoder().decode(plain))}
- catch(e){return null}
-}
-async function portalRemoteGate(id,conf){
- if(!conf||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(conf.url||"")||!conf.key)return portalBad();
- const wrap=portalShell(`<div class="card"><h2>🔒 Espace membre sécurisé</h2><p class="muted">Entrez le code à 4 chiffres communiqué séparément par le gérant.</p><label>Code secret<input id="portalAccessPin" inputmode="numeric" maxlength="4" type="password" autocomplete="one-time-code"></label><button class="btn full" id="portalAccessGo">Accéder à mon espace</button><p class="hint" id="portalAccessStatus"></p></div>`);
- const go=async()=>{const pin=wrap.querySelector("#portalAccessPin").value.trim(),st=wrap.querySelector("#portalAccessStatus");if(!/^\\d{4}$/.test(pin)){st.textContent="Saisissez 4 chiffres.";return}
-  st.textContent="Vérification…";
-  try{
-   const cacheKey="st_portal_cache_"+id;
-   if(!navigator.onLine){const cached=JSON.parse(localStorage.getItem(cacheKey)||"null");if(cached?.cipher&&cached?.salt){const P=await portalCacheDecrypt(cached,pin);if(P?.d){portalPage(P);return}}throw Error("Hors connexion : aucun espace membre en cache ou code incorrect.")}
-   const res=await fetch(conf.url+"/rest/v1/rpc/smarttontine_member_portal",{method:"POST",headers:{"apikey":conf.key,"Content-Type":"application/json"},body:JSON.stringify({p_portal_id:id,p_pin:pin})});
-   const data=await res.json();if(!res.ok)throw Error(data?.message||"Code incorrect ou lien indisponible.");
-   const R=typeof data==="string"?JSON.parse(data):data,P=R?.payload;if(!P?.d)throw Error("Code incorrect ou réponse invalide.");
-   const encrypted=await portalCacheEncrypt(P,pin,R.pin_salt);localStorage.setItem(cacheKey,JSON.stringify(encrypted));portalPage(P);
-  }catch(e){st.textContent=e.message||"Accès impossible."}
- };
- wrap.querySelector("#portalAccessGo").onclick=go;wrap.querySelector("#portalAccessPin").addEventListener("keydown",e=>{if(e.key==="Enter")go()});
-}
 async function portalBulkOpen(){
- const g=active();if(!g||!g.members.length)return toast("Aucun membre.");
- if(!siteBase())return toast("Renseignez l'adresse publique du site.");
- if(!cloudReady()||!cloudSession?.access_token)return toast("Connectez Supabase et exécutez smarttontine_member_portals.sql avant de partager des liens protégés.");
- for(const m of g.members){if(!m.portalId||!m.portalPinHash){if(!await setupMemberPortal(m))return}}
- if(cloudReady()&&cloudSession?.access_token){try{await portalPublishRemote()}catch(e){return toast("Publication des espaces impossible : "+e.message)}}
- let i=0,stage="link",box=document.createElement("div");box.className="mdl";document.body.appendChild(box);
- const draw=()=>{const m=g.members[i];box.innerHTML=`<div class="card"><h2>📨 Envoi des espaces membres</h2><p>${i+1}/${g.members.length} · <b>${esc(m.name)}</b></p><p class="hint">${stage==="link"?"Étape 1 : envoyer le lien fixe.":"Étape 2 : envoyer le code secret séparément."}</p><button class="btn full" id="portalBulkNext">${stage==="link"?"📲 Envoyer le lien":"🔐 Envoyer le code"}</button><button class="btn secondary full" id="portalBulkSkip">Passer ce membre</button><button class="btn danger full" id="portalBulkClose">Fermer</button></div>`;
-  box.querySelector("#portalBulkNext").onclick=async()=>{if(stage==="link"){const url=await portalLink(g,m),msg="Bonjour "+m.name+", voici votre lien fixe SmartTontine : "+url+"\\nConservez-le. Votre code secret vous sera envoyé séparément.";const ph=normalizedWhatsApp(m.phone);window.open("https://wa.me/"+(ph.length>=8?ph:"")+"?text="+encodeURIComponent(msg),"_blank");stage="pin";draw()}else{const pin=prompt("Saisissez le code à 4 chiffres défini pour "+m.name+" afin de l'envoyer séparément.");if(pin===null)return;if(!/^\\d{4}$/.test(pin.trim()))return toast("Code invalide.");const ph=normalizedWhatsApp(m.phone),msg="Votre code secret SmartTontine : "+pin.trim()+". Ne le partagez pas. Il est distinct de votre lien.";window.open("https://wa.me/"+(ph.length>=8?ph:"")+"?text="+encodeURIComponent(msg),"_blank");i++;stage="link";if(i>=g.members.length){box.remove();toast("Envoi des liens terminé.");return}draw()}};
-  box.querySelector("#portalBulkSkip").onclick=()=>{i++;stage="link";if(i>=g.members.length)box.remove();else draw()};box.querySelector("#portalBulkClose").onclick=()=>box.remove();
- };draw();
+ const g=active();if(!g||!g.members.length)return toast("Aucun membre.");if(!siteBase())return toast("Renseignez l'adresse publique du site.");
+ let i=0,box=document.createElement("div");box.className="mdl";document.body.appendChild(box);
+ const draw=async()=>{if(i>=g.members.length){box.remove();toast("Préparation des relevés terminée.");return}const m=g.members[i],url=await portalLink(g,m);box.innerHTML=`<div class="card"><h2>📨 Partage des relevés membres</h2><p>${i+1}/${g.members.length} · <b>${esc(m.name)}</b></p><p class="hint">Le lien contient un instantané en lecture seule de la situation actuelle. Pour actualiser le relevé, il faudra générer et renvoyer un nouveau lien.</p><button class="btn full" id="portalBulkNext">📲 Envoyer le relevé sur WhatsApp</button><button class="btn secondary full" id="portalBulkSkip">Passer ce membre</button><button class="btn danger full" id="portalBulkClose">Fermer</button></div>`;
+  box.querySelector("#portalBulkNext").onclick=()=>{const ph=normalizedWhatsApp(m.phone),msg="Bonjour "+m.name+", voici votre relevé SmartTontine en lecture seule : "+url;window.open("https://wa.me/"+(ph.length>=8?ph:"")+"?text="+encodeURIComponent(msg),"_blank");i++;draw()};
+  box.querySelector("#portalBulkSkip").onclick=()=>{i++;draw()};box.querySelector("#portalBulkClose").onclick=()=>box.remove();};draw();
 }
+
 function portalPage(P){
  const d=P&&P.d;if(!d||!d.m)throw new Error("lien");
  const THM={green:"#08784b",blue:"#1769aa",violet:"#7041a6",orange:"#b85c16",dark:"#111827"};
@@ -2064,28 +1979,18 @@ function portalReceiptPdf(d){
  const c=portalReceiptCanvas(d),src=c.toDataURL("image/png");
  w.document.write('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Relevé SmartTontine</title><style>@page{size:A4;margin:10mm}body{margin:0}img{width:100%;height:auto}button{padding:10px 18px;margin:12px}@media print{button{display:none}}</style><button onclick="print()">Imprimer / Enregistrer en PDF</button><img src="'+src+'"></html>');w.document.close();
 }
-function portalCard(g){const base=siteBase(),live=cloudReady()&&!!cloudSession?.access_token;
- return `<div class="card"><h2>🔗 Espaces membres</h2><p class="muted">Liens fixes : les données se rafraîchissent après chaque synchronisation Supabase. Chaque membre peut consulter sa situation et télécharger son relevé.</p>${base?"":`<p class="hint" style="color:var(--amber)">⚠️ Adresse publique inconnue. Renseignez-la dans Réglages › Liens et vérification.</p>`}<p class="hint">${live?"☁️ Mode connecté disponible. Les liens fixes sont protégés par code secret et actualisés à chaque synchronisation.":"⚠️ Pour partager un espace fixe et protégé, configurez Supabase, exécutez le script SQL fourni et connectez-vous."}</p><button class="btn full" onclick="portalBulkOpen()">📨 Envoyer tous les liens sur WhatsApp</button>${g.members.map(m=>`<div class="row"><div class="grow"><b>${esc(m.name)}</b><small>${m.phone?esc(m.phone):"Pas de numéro"} · ${m.portalId?"Lien fixe créé":"Lien à créer"}</small></div><button class="btn secondary" onclick="portalShare('${m.id}')">🔗 Lien / QR</button></div>`).join("")}</div>`}
+function portalCard(g){const base=siteBase();
+ return `<div class="card"><h2>🔗 Espaces membres</h2><p class="muted">Partagez un relevé individuel en lecture seule. Chaque lien est un instantané des données au moment de sa création ; générez un nouveau lien après une modification pour actualiser le relevé.</p>${base?"":`<p class="hint" style="color:var(--amber)">⚠️ Adresse publique inconnue. Renseignez-la dans Réglages › Liens et vérification.</p>`}<p class="hint">Les relevés partagés ne sont pas synchronisés en direct. Ne partagez que les informations destinées au membre concerné.</p><button class="btn full" onclick="portalBulkOpen()">📨 Envoyer tous les relevés sur WhatsApp</button>${g.members.map(m=>`<div class="row"><div class="grow"><b>${esc(m.name)}</b><small>${m.phone?esc(m.phone):"Pas de numéro"}</small></div><button class="btn secondary" onclick="portalShare('${m.id}')">🔗 Relevé / QR</button></div>`).join("")}</div>`}
 async function portalShare(mid){
- const g=active(),m=g&&g.members.find(x=>x.id===mid);if(!m)return;
- if(!siteBase())return toast("Renseignez l'adresse publique du site dans Réglages.");
- if(!cloudReady()||!cloudSession?.access_token)return toast("Connectez Supabase et exécutez smarttontine_member_portals.sql avant de partager des liens protégés.");
- if(!m.portalId||!m.portalPinHash){if(!await setupMemberPortal(m))return}
- const pin=prompt("Confirmez le code secret à 4 chiffres de "+m.name+" (il sera envoyé séparément).");
- if(pin===null)return;if(await pinHash(pin.trim(),m.portalPinSalt)!==m.portalPinHash)return toast("Code secret incorrect.");
- if(cloudReady()&&cloudSession?.access_token){try{await portalPublishRemote()}catch(e){return toast("Publication impossible : "+e.message)}}
- const url=await portalLink(g,m),msg=`Bonjour ${m.name}, voici votre espace membre fixe pour la tontine « ${g.name} » :\\n${url}\\nVotre code secret vous sera envoyé dans un second message.`;
- const box=document.createElement("div");box.className="mdl";
- box.innerHTML=`<div class="card"><h2>🔗 Espace membre · ${esc(m.name)}</h2><p class="hint">Lien fixe avec code secret envoyé séparément. ${cloudReady()&&cloudSession?.access_token?"Les données se mettent à jour après chaque synchronisation Supabase.":"Sans Supabase connecté, le lien sera un instantané de la situation."}</p><button class="btn full" id="pWa">📲 Envoyer le lien sur WhatsApp</button><button class="btn secondary full" id="pPin">🔐 Envoyer le code séparément</button><button class="btn secondary full" id="pCopy">📋 Copier le lien</button><button class="btn secondary full" id="pClose">Fermer</button></div>`;
- document.body.appendChild(box);const close=()=>box.remove();box.querySelector("#pClose").onclick=close;
- box.querySelector("#pCopy").onclick=()=>{copyText(url);toast("Lien copié.")};
- box.querySelector("#pWa").onclick=()=>{const ph=normalizedWhatsApp(m.phone),u="https://wa.me/"+(ph.length>=8?ph:"")+"?text="+encodeURIComponent(msg);window.open(u,"_blank");log("Espace membre","Lien fixe envoyé à "+m.name);persist()};
- box.querySelector("#pPin").onclick=()=>{const ph=normalizedWhatsApp(m.phone),u="https://wa.me/"+(ph.length>=8?ph:"")+"?text="+encodeURIComponent("Votre code secret SmartTontine : "+pin.trim()+". Ne le partagez pas.");window.open(u,"_blank")};
+ const g=active(),m=g&&g.members.find(x=>x.id===mid);if(!m)return;if(!siteBase())return toast("Renseignez l'adresse publique du site dans Réglages.");
+ const url=await portalLink(g,m);if(!url)return toast("Impossible de générer le relevé.");const msg=`Bonjour ${m.name}, voici votre relevé SmartTontine pour la tontine « ${g.name} » :\n${url}\nCe lien affiche un instantané en lecture seule.`;
+ const box=document.createElement("div");box.className="mdl";box.innerHTML=`<div class="card"><h2>🔗 Relevé membre · ${esc(m.name)}</h2><p class="hint">Ce lien contient un instantané en lecture seule. Après une nouvelle cotisation, générez un nouveau lien pour actualiser le relevé.</p><button class="btn full" id="pWa">📲 Envoyer sur WhatsApp</button><button class="btn secondary full" id="pCopy">📋 Copier le lien</button><button class="btn secondary full" id="pClose">Fermer</button></div>`;document.body.appendChild(box);
+ box.querySelector("#pClose").onclick=()=>box.remove();box.querySelector("#pCopy").onclick=()=>{copyText(url);toast("Lien copié.")};box.querySelector("#pWa").onclick=()=>{const ph=normalizedWhatsApp(m.phone),u="https://wa.me/"+(ph.length>=8?ph:"")+"?text="+encodeURIComponent(msg);window.open(u,"_blank");log("Espace membre","Relevé instantané envoyé à "+m.name);persist()};
 }
 function portalBad(){portalShell(`<div class="vbanner bad"><b>❌ Lien illisible</b><span>Ce lien est incomplet ou abîmé. Demandez-en un nouveau au gérant.</span></div>`)}
 function routeHash(){
  const h=location.hash||"",old=document.getElementById("portal");if(old)old.remove();let m;
- try{if((m=h.match(/^#v=([A-Za-z0-9_-]+)/)))verifyPage(b64uDec(m[1]));else if((m=h.match(/^#p=([A-Za-z0-9_-]+)\\.([A-Za-z0-9_-]+)/))){const conf=JSON.parse(b64uDec(m[2]));portalRemoteGate(m[1],conf)}else if((m=h.match(/^#m=([A-Za-z0-9_-]+)/)))portalPage(JSON.parse(b64uDec(m[1])));else if((m=h.match(/^#c=([A-Za-z0-9_-]+)/)))unzipB64(m[1]).then(t=>{if(location.hash===h)portalPage(JSON.parse(t))}).catch(()=>{if(location.hash===h)portalBad()})}catch(e){portalBad()}
+ try{if((m=h.match(/^#v=([A-Za-z0-9_-]+)/)))verifyPage(b64uDec(m[1]));else if((m=h.match(/^#m=([A-Za-z0-9_-]+)/)))portalPage(JSON.parse(b64uDec(m[1])));else if((m=h.match(/^#c=([A-Za-z0-9_-]+)/)))unzipB64(m[1]).then(t=>{if(location.hash===h)portalPage(JSON.parse(t))}).catch(()=>{if(location.hash===h)portalBad()})}catch(e){portalBad()}
 }
 /* ===== Prévisions ===== */
 function tourGap(g){if(g.freq==="weekly")return 7;if(g.freq==="monthly")return 0;const st=g.rounds.map(r=>Date.parse(r.started)).filter(t=>t).sort((a,b)=>a-b),df=[];for(let i=1;i<st.length;i++)df.push((st[i]-st[i-1])/864e5);df.sort((a,b)=>a-b);return Math.max(7,Math.round(df.length?df[Math.floor(df.length/2)]:30))}
