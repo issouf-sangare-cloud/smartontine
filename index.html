@@ -1891,8 +1891,10 @@ async function zipB64(str){try{if(!window.CompressionStream)return"";const u=new
 async function unzipB64(t){t=String(t).replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";const b=Uint8Array.from(atob(t),c=>c.charCodeAt(0));return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()}
 async function portalLink(g,m){
  const base=siteBase();if(!base)return"";
- const snapshot=JSON.stringify(portalData(g,m)),compressed=await zipB64(snapshot);
- return base+(compressed?"#c="+compressed:"#m="+b64uEnc(snapshot));
+ // Les relevés utilisent désormais un encodage Base64URL autonome :
+ // pas de dépendance à CompressionStream/DecompressionStream selon le navigateur.
+ const snapshot=JSON.stringify(portalData(g,m));
+ return base+"#m="+b64uEnc(snapshot);
 }
 async function setupMemberPortal(m){
  let pin=prompt("Définissez un code secret à 4 chiffres pour "+m.name+". Communiquez-le séparément du lien.");
