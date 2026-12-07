@@ -1764,7 +1764,7 @@ function cloudCard(){
  <button class="btn secondary full" onclick="cloudPublishLocal()">⬆️ Publier cet appareil sur le serveur</button>
  </div>
  <button class="btn secondary full" onclick="cloudLogout()">Déconnecter cet appareil</button>
- <p class="hint">La clé publique peut être présente dans l'application si les règles RLS SQL sont activées. Ne jamais utiliser la clé service_role. Le mot de passe n'est pas enregistré dans SmartTontine. Les données restent sur cet appareil jusqu'à confirmation du serveur.</p>
+ <p class="hint">Pour activer les liens membres fixes et protégés par code, exécutez aussi le fichier SQL smarttontine_member_portals.sql dans Supabase. La clé publique peut être présente dans l'application si les règles RLS SQL sont activées. Ne jamais utiliser la clé service_role. Le mot de passe n'est pas enregistré dans SmartTontine. Les données restent sur cet appareil jusqu'à confirmation du serveur.</p>
  </div>`;
 }
 function cloudSaveConfig(){
@@ -1824,6 +1824,7 @@ async function cloudPush(expectedVersion){
  const ok=await cloudFetch("/rest/v1/rpc/smarttontine_save",{method:"POST",body:JSON.stringify({p_workspace_id:cloudConfig.workspaceId,p_payload:cloudPayload(),p_expected_version:expectedVersion})});
  if(ok!==true)throw Error("Conflit de synchronisation : les données du serveur ont changé. Récupérez-les ou vérifiez avant de republier.");
  const remote=await cloudReadRemote();cloudVersion=Number(remote?.version||0);localStorage.setItem(CLOUD_VERSION_KEY,String(cloudVersion));localStorage.removeItem(CLOUD_DIRTY_KEY);
+ await portalPublishRemote();
  cloudStatus("Synchronisé — dernière version "+cloudVersion,"ok");return true;
 }
 async function cloudPull(force=false){
@@ -1922,11 +1923,78 @@ function portalData(g,m){
   p:d.rows.slice(-12).map(x=>[x.n,x.cycle,x.amount+(x.extra||0),dDay(x.at)]),n:d.rows.length+(d.miss||0),
   o:g.rounds.filter(x=>x.done&&(x.cycle||1)===cy).slice(-8).map(x=>[x.n,x.beneficiaryName||"",dDay(x.closedAt)]),dp:g.deposit||""};
  if(tl&&tl.length>=8)o.tl=tl;
+ // Estimation indicative selon l'ordre des membres non encore bénéficiaires.
+ try{const pending=g.members.filter(x=>!x.received),pos=pending.findIndex(x=>x.id===m.id),F=forecastData(g);
+  if(pos>=0&&F&&F.rows.length){const first=F.rows[0],gap=tourGap(g),dt=gap?new Date(first.date.getTime()+pos*gap*864e5):addMonths(first.date,pos);o.mt=[first.n+pos,dDay(dt.toISOString()),pos===0?1:0]}
+ }catch(e){}
  return o;
 }
 async function zipB64(str){try{if(!window.CompressionStream)return"";const u=new Uint8Array(await new Response(new Blob([new TextEncoder().encode(str)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());let s="";u.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch(e){return""}}
 async function unzipB64(t){t=String(t).replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";const b=Uint8Array.from(atob(t),c=>c.charCodeAt(0));return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()}
-async function portalLink(g,m){const base=siteBase();if(!base)return"";const d=portalData(g,m),seal=qrSeal(g,JSON.stringify(d));sealRegister(g,seal,"ESPACE MEMBRE","Membre : "+m.name);const raw=JSON.stringify({d,s:seal}),long=base+"#m="+b64uEnc(raw),z=await zipB64(raw),short=z?base+"#c="+z:"";return short&&short.length<long.length?short:long}
+async function portalLink(g,m){
+ const base=siteBase();if(!base||!cloudReady()||!cloudSession?.access_token||!m.portalId||!m.portalPinHash)return"";
+ return base+"#p="+m.portalId+"."+b64uEnc(JSON.stringify({url:cloudConfig.url,key:cloudConfig.anonKey}))
+}
+async function setupMemberPortal(m){
+ let pin=prompt("Définissez un code secret à 4 chiffres pour "+m.name+". Communiquez-le séparément du lien.");
+ if(pin===null)return false;pin=pin.trim();if(!/^\\d{4}$/.test(pin)){toast("Le code doit contenir exactement 4 chiffres.");return false}
+ if(!window.crypto?.subtle)return toast("La création du code secret exige une connexion HTTPS sécurisée."),false;
+ const salt=id()+id(),hash=await pinHash(pin,salt);
+ m.portalId=m.portalId||("st"+id()+id());m.portalPinSalt=salt;m.portalPinHash=hash;
+ persist();return true;
+}
+async function portalPublishRemote(){
+ if(!cloudReady()||!cloudSession?.access_token)return;
+ const rows=[];
+ (db.groups||[]).forEach(g=>(g.members||[]).forEach(m=>{
+  if(!m.portalId||!m.portalPinHash||!m.portalPinSalt)return;
+  const d=portalData(g,m),seal=qrSeal(g,JSON.stringify(d));
+  rows.push({id:m.portalId,pin_hash:m.portalPinHash,pin_salt:m.portalPinSalt,payload:{d,s:seal},group_name:g.name,member_name:m.name});
+ }));
+ if(!rows.length)return;
+ await cloudFetch("/rest/v1/rpc/smarttontine_publish_member_portals",{method:"POST",body:JSON.stringify({p_workspace_id:cloudConfig.workspaceId,p_portals:rows})});
+}
+async function portalCacheKey(pin,salt){
+ const enc=new TextEncoder(),base=await crypto.subtle.importKey("raw",enc.encode(pin),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt:enc.encode(salt),iterations:310000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function portalCacheEncrypt(P,pin,salt){
+ const iv=crypto.getRandomValues(new Uint8Array(12)),key=await portalCacheKey(pin,salt),plain=new TextEncoder().encode(JSON.stringify(P));
+ const data=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,plain);
+ return{salt,iv:Array.from(iv),cipher:Array.from(new Uint8Array(data))};
+}
+async function portalCacheDecrypt(cache,pin){
+ try{const key=await portalCacheKey(pin,cache.salt),plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(cache.iv)},key,new Uint8Array(cache.cipher));return JSON.parse(new TextDecoder().decode(plain))}
+ catch(e){return null}
+}
+async function portalRemoteGate(id,conf){
+ if(!conf||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(conf.url||"")||!conf.key)return portalBad();
+ const wrap=portalShell(`<div class="card"><h2>🔒 Espace membre sécurisé</h2><p class="muted">Entrez le code à 4 chiffres communiqué séparément par le gérant.</p><label>Code secret<input id="portalAccessPin" inputmode="numeric" maxlength="4" type="password" autocomplete="one-time-code"></label><button class="btn full" id="portalAccessGo">Accéder à mon espace</button><p class="hint" id="portalAccessStatus"></p></div>`);
+ const go=async()=>{const pin=wrap.querySelector("#portalAccessPin").value.trim(),st=wrap.querySelector("#portalAccessStatus");if(!/^\\d{4}$/.test(pin)){st.textContent="Saisissez 4 chiffres.";return}
+  st.textContent="Vérification…";
+  try{
+   const cacheKey="st_portal_cache_"+id;
+   if(!navigator.onLine){const cached=JSON.parse(localStorage.getItem(cacheKey)||"null");if(cached?.cipher&&cached?.salt){const P=await portalCacheDecrypt(cached,pin);if(P?.d){portalPage(P);return}}throw Error("Hors connexion : aucun espace membre en cache ou code incorrect.")}
+   const res=await fetch(conf.url+"/rest/v1/rpc/smarttontine_member_portal",{method:"POST",headers:{"apikey":conf.key,"Content-Type":"application/json"},body:JSON.stringify({p_portal_id:id,p_pin:pin})});
+   const data=await res.json();if(!res.ok)throw Error(data?.message||"Code incorrect ou lien indisponible.");
+   const R=typeof data==="string"?JSON.parse(data):data,P=R?.payload;if(!P?.d)throw Error("Code incorrect ou réponse invalide.");
+   const encrypted=await portalCacheEncrypt(P,pin,R.pin_salt);localStorage.setItem(cacheKey,JSON.stringify(encrypted));portalPage(P);
+  }catch(e){st.textContent=e.message||"Accès impossible."}
+ };
+ wrap.querySelector("#portalAccessGo").onclick=go;wrap.querySelector("#portalAccessPin").addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+}
+async function portalBulkOpen(){
+ const g=active();if(!g||!g.members.length)return toast("Aucun membre.");
+ if(!siteBase())return toast("Renseignez l'adresse publique du site.");
+ if(!cloudReady()||!cloudSession?.access_token)return toast("Connectez Supabase et exécutez smarttontine_member_portals.sql avant de partager des liens protégés.");
+ for(const m of g.members){if(!m.portalId||!m.portalPinHash){if(!await setupMemberPortal(m))return}}
+ if(cloudReady()&&cloudSession?.access_token){try{await portalPublishRemote()}catch(e){return toast("Publication des espaces impossible : "+e.message)}}
+ let i=0,stage="link",box=document.createElement("div");box.className="mdl";document.body.appendChild(box);
+ const draw=()=>{const m=g.members[i];box.innerHTML=`<div class="card"><h2>📨 Envoi des espaces membres</h2><p>${i+1}/${g.members.length} · <b>${esc(m.name)}</b></p><p class="hint">${stage==="link"?"Étape 1 : envoyer le lien fixe.":"Étape 2 : envoyer le code secret séparément."}</p><button class="btn full" id="portalBulkNext">${stage==="link"?"📲 Envoyer le lien":"🔐 Envoyer le code"}</button><button class="btn secondary full" id="portalBulkSkip">Passer ce membre</button><button class="btn danger full" id="portalBulkClose">Fermer</button></div>`;
+  box.querySelector("#portalBulkNext").onclick=async()=>{if(stage==="link"){const url=await portalLink(g,m),msg="Bonjour "+m.name+", voici votre lien fixe SmartTontine : "+url+"\\nConservez-le. Votre code secret vous sera envoyé séparément.";const ph=normalizedWhatsApp(m.phone);window.open("https://wa.me/"+(ph.length>=8?ph:"")+"?text="+encodeURIComponent(msg),"_blank");stage="pin";draw()}else{const pin=prompt("Saisissez le code à 4 chiffres défini pour "+m.name+" afin de l'envoyer séparément.");if(pin===null)return;if(!/^\\d{4}$/.test(pin.trim()))return toast("Code invalide.");const ph=normalizedWhatsApp(m.phone),msg="Votre code secret SmartTontine : "+pin.trim()+". Ne le partagez pas. Il est distinct de votre lien.";window.open("https://wa.me/"+(ph.length>=8?ph:"")+"?text="+encodeURIComponent(msg),"_blank");i++;stage="link";if(i>=g.members.length){box.remove();toast("Envoi des liens terminé.");return}draw()}};
+  box.querySelector("#portalBulkSkip").onclick=()=>{i++;stage="link";if(i>=g.members.length)box.remove();else draw()};box.querySelector("#portalBulkClose").onclick=()=>box.remove();
+ };draw();
+}
 function portalPage(P){
  const d=P&&P.d;if(!d||!d.m)throw new Error("lien");
  const THM={green:"#08784b",blue:"#1769aa",violet:"#7041a6",orange:"#b85c16",dark:"#111827"};
@@ -1955,7 +2023,8 @@ function portalPage(P){
  <div class="pt-prog"><div class="pt-ring"><svg width="84" height="84" viewBox="0 0 84 84"><circle cx="42" cy="42" r="${RR}" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="8"/><circle cx="42" cy="42" r="${RR}" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-dasharray="${CC.toFixed(1)}" stroke-dashoffset="${off}"/></svg><b>${pct}%</b></div><div class="t"><small>Cotisations réglées</small><strong>${money(k[1])}</strong><small>sur ${money(k[0])}</small></div></div>
  <p class="pt-date">Situation au ${frDay(d.t)}</p></div>
  ${age>7?`<div class="pt-seal warn">⚠️ <span>Cette page date de ${age} jours : demandez un lien à jour au gérant.</span></div>`:""}
- ${due}${inst}
+ ${due}${d.mt?`<div class="pt-due"><span class="ic">🗓️</span><div><b>Mon tour estimé : ${frDay(d.mt[1])}</b><small>Tour ${d.mt[0]} · estimation indicative selon l'ordre des membres non encore bénéficiaires</small></div></div>`:""}${inst}
+ <div class="pt-sec"><h2>📥 Mon relevé</h2><p class="hint">Téléchargez votre situation en image ou imprimez-la en PDF.</p><div class="statement-actions"><button class="btn secondary" id="ptPng">⬇️ Télécharger PNG</button><button class="btn secondary" id="ptPdf">📄 Enregistrer PDF</button></div></div>
  <div class="pt-tiles"><div class="pt-tile"><span class="ic">🎯</span><b>${money(k[0])}</b><small>Total prévu</small></div><div class="pt-tile hl"><span class="ic">💰</span><b>${money(k[1])}</b><small>Déjà cotisé</small></div><div class="pt-tile"><span class="ic">⏳</span><b>${money(k[2])}</b><small>Reste à cotiser</small></div><div class="pt-tile"><span class="ic">🎁</span><b>${d.r?money(k[3]):"—"}</b><small>${d.r?"Montant reçu":"Pas encore bénéficiaire"}</small></div></div>
  <div class="pt-sec"><h2>🧾 Mes paiements</h2>${pays?`<ul class="pt-tl">${pays}</ul>`:'<p class="muted" style="margin:0">Aucun paiement enregistré.</p>'}${more}</div>
  ${served?`<div class="pt-sec"><h2>🎁 Tours déjà servis</h2><ul class="pt-tl">${served}</ul></div>`:""}
@@ -1964,6 +2033,8 @@ function portalPage(P){
  <p class="hint" style="text-align:center">SmartTontine · espace membre · lecture seule</p>`);
  const w=p.querySelector("#ptWa");if(w)w.onclick=()=>{const u="https://wa.me/"+d.tl+"?text="+encodeURIComponent("Bonjour, j'ai payé ma cotisation"+(c?" du tour "+c[0]:"")+" (tontine « "+d.g+" »).");const win=window.open(u,"_blank");if(!win)location.href=u};
  const cp=p.querySelector("#ptCp");if(cp)cp.onclick=()=>{copyText(d.dp);toast("Numéro copié.")};
+ const pn=p.querySelector("#ptPng");if(pn)pn.onclick=()=>portalReceiptPng(d);
+ const pd=p.querySelector("#ptPdf");if(pd)pd.onclick=()=>portalReceiptPdf(d);
  const cl=p.querySelector("#ptClose");if(cl)cl.onclick=closePortal;
  const bi=p.querySelector("#ptIn");if(bi)bi.onclick=async()=>{
   const e=window.deferredPrompt;
@@ -1973,26 +2044,48 @@ function portalPage(P){
   h.classList.toggle("hidden");
  };
 }
-function portalCard(g){const base=siteBase();
- return `<div class="card"><h2>🔗 Espaces membres</h2><p class="muted">Chaque membre consulte sa situation, ses paiements et le tour en cours depuis un lien ou un QR, sans créer de compte, et peut l'installer sur son téléphone. Lecture seule.</p>${base?"":`<p class="hint" style="color:var(--amber)">⚠️ Adresse publique inconnue (site ouvert en local). Renseignez-la dans Réglages › Liens et vérification.</p>`}${g.members.map(m=>`<div class="row"><div class="grow"><b>${esc(m.name)}</b><small>${m.phone?esc(m.phone):"Pas de numéro"}</small></div><button class="btn secondary" onclick="portalShare('${m.id}')">🔗 Lien / QR</button></div>`).join("")}<p class="hint">Un lien est une photo de la situation à la date d'envoi : il ne se met pas à jour tout seul. Renvoyez-en un nouveau après chaque tour.</p></div>`}
+function portalReceiptCanvas(d){
+ const c=document.createElement("canvas"),x=c.getContext("2d"),W=1000,pays=(d.p||[]).slice(-18);
+ const H=620+pays.length*58;c.width=W;c.height=H;
+ x.fillStyle="#f4f7f4";x.fillRect(0,0,W,H);x.fillStyle="#fff";x.fillRect(38,38,W-76,H-76);
+ x.fillStyle="#08784b";x.fillRect(38,38,W-76,112);x.fillStyle="#fff";x.font="bold 38px Arial";x.fillText("SMARTTONTINE · RELEVÉ MEMBRE",72,92);
+ x.font="24px Arial";x.fillText(String(d.g||"Tontine"),72,128);
+ x.fillStyle="#17251d";x.font="bold 30px Arial";x.fillText(String(d.m||"Membre"),72,205);
+ x.font="22px Arial";x.fillStyle="#637168";x.fillText("Situation au "+frDay(d.t),72,244);
+ const k=d.k||[0,0,0,0],labels=["Total prévu","Déjà cotisé","Reste à cotiser","Montant reçu"];
+ labels.forEach((v,i)=>{const col=i%2,row=Math.floor(i/2),xx=72+col*445,yy=300+row*105;x.fillStyle="#e5f4eb";x.fillRect(xx,yy,405,78);x.fillStyle="#08784b";x.font="bold 20px Arial";x.fillText(v,xx+18,yy+28);x.fillStyle="#17251d";x.font="bold 25px Arial";x.fillText(money(k[i]||0),xx+18,yy+60)});
+ let y=530;x.fillStyle="#17251d";x.font="bold 24px Arial";x.fillText("Historique des paiements",72,y);y+=36;
+ pays.forEach(a=>{x.fillStyle="#637168";x.font="20px Arial";x.fillText("Tour "+a[0]+" · "+frDay(a[3]),72,y);x.textAlign="right";x.fillStyle="#08784b";x.fillText(money(a[2]),W-72,y);x.textAlign="left";y+=58});
+ x.fillStyle="#637168";x.font="16px Arial";x.textAlign="center";x.fillText("Document généré par SmartTontine · Conservez ce relevé.",W/2,H-60);return c;
+}
+function portalReceiptPng(d){const c=portalReceiptCanvas(d),a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="Releve-"+slug(d.m||"membre")+".png";a.click()}
+function portalReceiptPdf(d){
+ const w=window.open("","_blank");if(!w)return toast("Autorisez les fenêtres surgissantes pour créer le PDF.");
+ const c=portalReceiptCanvas(d),src=c.toDataURL("image/png");
+ w.document.write('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Relevé SmartTontine</title><style>@page{size:A4;margin:10mm}body{margin:0}img{width:100%;height:auto}button{padding:10px 18px;margin:12px}@media print{button{display:none}}</style><button onclick="print()">Imprimer / Enregistrer en PDF</button><img src="'+src+'"></html>');w.document.close();
+}
+function portalCard(g){const base=siteBase(),live=cloudReady()&&!!cloudSession?.access_token;
+ return `<div class="card"><h2>🔗 Espaces membres</h2><p class="muted">Liens fixes : les données se rafraîchissent après chaque synchronisation Supabase. Chaque membre peut consulter sa situation et télécharger son relevé.</p>${base?"":`<p class="hint" style="color:var(--amber)">⚠️ Adresse publique inconnue. Renseignez-la dans Réglages › Liens et vérification.</p>`}<p class="hint">${live?"☁️ Mode connecté disponible. Les liens fixes sont protégés par code secret et actualisés à chaque synchronisation.":"⚠️ Pour partager un espace fixe et protégé, configurez Supabase, exécutez le script SQL fourni et connectez-vous."}</p><button class="btn full" onclick="portalBulkOpen()">📨 Envoyer tous les liens sur WhatsApp</button>${g.members.map(m=>`<div class="row"><div class="grow"><b>${esc(m.name)}</b><small>${m.phone?esc(m.phone):"Pas de numéro"} · ${m.portalId?"Lien fixe créé":"Lien à créer"}</small></div><button class="btn secondary" onclick="portalShare('${m.id}')">🔗 Lien / QR</button></div>`).join("")}</div>`}
 async function portalShare(mid){
  const g=active(),m=g&&g.members.find(x=>x.id===mid);if(!m)return;
- const url=await portalLink(g,m);if(!url)return toast("Renseignez l'adresse publique du site dans Réglages (le site doit être en ligne).");
- const msg=`Bonjour ${m.name}, voici votre espace membre de la tontine « ${g.name} » : votre situation, vos paiements et le tour en cours.\n${url}\n(Page en lecture seule, à jour au ${new Date().toLocaleDateString("fr-FR")}.)`;
+ if(!siteBase())return toast("Renseignez l'adresse publique du site dans Réglages.");
+ if(!cloudReady()||!cloudSession?.access_token)return toast("Connectez Supabase et exécutez smarttontine_member_portals.sql avant de partager des liens protégés.");
+ if(!m.portalId||!m.portalPinHash){if(!await setupMemberPortal(m))return}
+ const pin=prompt("Confirmez le code secret à 4 chiffres de "+m.name+" (il sera envoyé séparément).");
+ if(pin===null)return;if(await pinHash(pin.trim(),m.portalPinSalt)!==m.portalPinHash)return toast("Code secret incorrect.");
+ if(cloudReady()&&cloudSession?.access_token){try{await portalPublishRemote()}catch(e){return toast("Publication impossible : "+e.message)}}
+ const url=await portalLink(g,m),msg=`Bonjour ${m.name}, voici votre espace membre fixe pour la tontine « ${g.name} » :\\n${url}\\nVotre code secret vous sera envoyé dans un second message.`;
  const box=document.createElement("div");box.className="mdl";
- box.innerHTML=`<div class="card"><h2>🔗 Espace membre · ${esc(m.name)}</h2><p class="hint">Lecture seule, sans mot de passe. Le lien contient la situation de ${esc(m.name)} à ce jour.</p><canvas id="pqr" style="display:block;margin:8px auto;max-width:100%;border-radius:10px"></canvas><p class="hint" id="pqrNote" style="text-align:center"></p><button class="btn full" id="pWa" type="button">📲 Envoyer sur WhatsApp</button><button class="btn secondary full" id="pCopy" type="button">📋 Copier le lien</button><button class="btn secondary full" id="pShare" type="button">📤 Partager…</button><button class="btn secondary full" id="pClose" type="button">Fermer</button></div>`;
- document.body.appendChild(box);
- const q=qrMatrix(url,"L"),cv=box.querySelector("#pqr");
- if(q){const n=q.getModuleCount(),cell=Math.max(2,Math.floor(340/(n+8))),tot=cell*(n+8);cv.width=tot;cv.height=tot;drawQR(cv.getContext("2d"),q,0,0,340);box.querySelector("#pqrNote").textContent="Le membre peut scanner ce QR avec l'appareil photo."}else{cv.remove();box.querySelector("#pqrNote").textContent="Lien trop long pour un QR : envoyez-le par WhatsApp ou copiez-le."}
- const close=()=>box.remove();box.addEventListener("click",e=>{if(e.target===box)close()});box.querySelector("#pClose").onclick=close;
+ box.innerHTML=`<div class="card"><h2>🔗 Espace membre · ${esc(m.name)}</h2><p class="hint">Lien fixe avec code secret envoyé séparément. ${cloudReady()&&cloudSession?.access_token?"Les données se mettent à jour après chaque synchronisation Supabase.":"Sans Supabase connecté, le lien sera un instantané de la situation."}</p><button class="btn full" id="pWa">📲 Envoyer le lien sur WhatsApp</button><button class="btn secondary full" id="pPin">🔐 Envoyer le code séparément</button><button class="btn secondary full" id="pCopy">📋 Copier le lien</button><button class="btn secondary full" id="pClose">Fermer</button></div>`;
+ document.body.appendChild(box);const close=()=>box.remove();box.querySelector("#pClose").onclick=close;
  box.querySelector("#pCopy").onclick=()=>{copyText(url);toast("Lien copié.")};
- box.querySelector("#pShare").onclick=async()=>{if(navigator.share){try{await navigator.share({title:"Espace membre · "+g.name,text:msg});return}catch(e){if(e&&e.name==="AbortError")return}}copyText(msg);toast("Message copié.")};
- box.querySelector("#pWa").onclick=()=>{const ph=normalizedWhatsApp(m.phone),u="https://wa.me/"+(ph.length>=8?ph:"")+"?text="+encodeURIComponent(msg);const win=window.open(u,"_blank");if(!win)location.href=u;log("Espace membre","Lien envoyé à "+m.name);persist()};
+ box.querySelector("#pWa").onclick=()=>{const ph=normalizedWhatsApp(m.phone),u="https://wa.me/"+(ph.length>=8?ph:"")+"?text="+encodeURIComponent(msg);window.open(u,"_blank");log("Espace membre","Lien fixe envoyé à "+m.name);persist()};
+ box.querySelector("#pPin").onclick=()=>{const ph=normalizedWhatsApp(m.phone),u="https://wa.me/"+(ph.length>=8?ph:"")+"?text="+encodeURIComponent("Votre code secret SmartTontine : "+pin.trim()+". Ne le partagez pas.");window.open(u,"_blank")};
 }
 function portalBad(){portalShell(`<div class="vbanner bad"><b>❌ Lien illisible</b><span>Ce lien est incomplet ou abîmé. Demandez-en un nouveau au gérant.</span></div>`)}
 function routeHash(){
  const h=location.hash||"",old=document.getElementById("portal");if(old)old.remove();let m;
- try{if((m=h.match(/^#v=([A-Za-z0-9_-]+)/)))verifyPage(b64uDec(m[1]));else if((m=h.match(/^#m=([A-Za-z0-9_-]+)/)))portalPage(JSON.parse(b64uDec(m[1])));else if((m=h.match(/^#c=([A-Za-z0-9_-]+)/)))unzipB64(m[1]).then(t=>{if(location.hash===h)portalPage(JSON.parse(t))}).catch(()=>{if(location.hash===h)portalBad()})}catch(e){portalBad()}
+ try{if((m=h.match(/^#v=([A-Za-z0-9_-]+)/)))verifyPage(b64uDec(m[1]));else if((m=h.match(/^#p=([A-Za-z0-9_-]+)\\.([A-Za-z0-9_-]+)/))){const conf=JSON.parse(b64uDec(m[2]));portalRemoteGate(m[1],conf)}else if((m=h.match(/^#m=([A-Za-z0-9_-]+)/)))portalPage(JSON.parse(b64uDec(m[1])));else if((m=h.match(/^#c=([A-Za-z0-9_-]+)/)))unzipB64(m[1]).then(t=>{if(location.hash===h)portalPage(JSON.parse(t))}).catch(()=>{if(location.hash===h)portalBad()})}catch(e){portalBad()}
 }
 /* ===== Prévisions ===== */
 function tourGap(g){if(g.freq==="weekly")return 7;if(g.freq==="monthly")return 0;const st=g.rounds.map(r=>Date.parse(r.started)).filter(t=>t).sort((a,b)=>a-b),df=[];for(let i=1;i<st.length;i++)df.push((st[i]-st[i-1])/864e5);df.sort((a,b)=>a-b);return Math.max(7,Math.round(df.length?df[Math.floor(df.length/2)]:30))}
