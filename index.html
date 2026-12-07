@@ -1733,12 +1733,12 @@ const GH_CFG_KEY="smarttontine_github_config_v1",GH_TOKEN_KEY="smarttontine_gith
 let ghConfig=githubLoad(GH_CFG_KEY,{owner:"issouf-sangare-cloud",repo:"smartontine",branch:"main",path:"data/smarttontine.enc.json"});
 let ghBusy=false,ghAgain=false,ghSuppressDirty=false,ghTimer=null;
 function githubLoad(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
-function githubToken(){try{return sessionStorage.getItem(GH_TOKEN_KEY)||""}catch(e){return""}}
-function githubPass(){try{return sessionStorage.getItem(GH_PASS_KEY)||""}catch(e){return""}}
-function githubSha(){try{return sessionStorage.getItem(GH_SHA_KEY)||""}catch(e){return""}}
+function githubToken(){try{return localStorage.getItem(GH_TOKEN_KEY)||""}catch(e){return""}}
+function githubPass(){try{return localStorage.getItem(GH_PASS_KEY)||""}catch(e){return""}}
+function githubSha(){try{return localStorage.getItem(GH_SHA_KEY)||""}catch(e){return""}}
 function githubDirty(){return localStorage.getItem(GH_DIRTY_KEY)==="1"}
 function githubStatus(msg,kind="info"){const e=$("#githubStatus");if(e){e.textContent=msg;e.style.color=kind==="ok"?"var(--green)":kind==="err"?"var(--red)":"var(--muted)"}}
-function githubRefreshStatus(){if(!$("#githubStatus"))return;githubStatus(githubToken()&&githubPass()?(navigator.onLine?"Session GitHub prête — synchronisation automatique":"Hors connexion — modifications conservées localement"):(githubDirty()?"Modifications locales en attente — connectez GitHub":"Non connecté — renseignez les accès administrateur"))}
+function githubRefreshStatus(){if(!$("#githubStatus"))return;githubStatus(githubToken()&&githubPass()?(navigator.onLine?"Connecté en permanence — synchronisation automatique":"Hors connexion — modifications conservées localement"):(githubDirty()?"Modifications locales en attente — connectez GitHub":"Non connecté — renseignez les accès administrateur"))}
 function githubSyncCard(){
  const connected=!!(githubToken()&&githubPass());
  return `<div class="card"><h2>🐙 Synchronisation GitHub</h2>
@@ -1763,7 +1763,7 @@ function githubSaveConfig(){
  if(!/^[A-Za-z0-9-]+$/.test(owner)||!/^[A-Za-z0-9_.-]+$/.test(repo)||!/^[A-Za-z0-9._/-]+$/.test(branch)||!path||path.split("/").some(x=>!x||x===".."||x===".")||path.includes("\\")){toast("Paramètres GitHub invalides.");return false}
  const changed=owner!==ghConfig.owner||repo!==ghConfig.repo||branch!==ghConfig.branch||path!==ghConfig.path;
  ghConfig={owner,repo,branch,path};localStorage.setItem(GH_CFG_KEY,JSON.stringify(ghConfig));
- if(changed){sessionStorage.removeItem(GH_SHA_KEY);localStorage.setItem(GH_DIRTY_KEY,"1")}
+ if(changed){localStorage.removeItem(GH_SHA_KEY);localStorage.setItem(GH_DIRTY_KEY,"1")}
  return true;
 }
 async function githubApi(method,path,body){
@@ -1791,17 +1791,17 @@ async function githubWriteRemote(expectedSha){
  if((current?.sha||"")!==(expectedSha||""))throw Error("Conflit détecté : le fichier GitHub a été modifié sur un autre appareil. Récupérez la version distante avant de republier.");
  const endpoint="/repos/"+encodeURIComponent(ghConfig.owner)+"/"+encodeURIComponent(ghConfig.repo)+"/contents/"+ghConfig.path.split("/").map(encodeURIComponent).join("/");
  const body={message:"SmartTontine : synchronisation chiffrée",content:githubBase64Encode(encrypted),branch:ghConfig.branch};if(current?.sha)body.sha=current.sha;
- const saved=await githubApi("PUT",endpoint,body);sessionStorage.setItem(GH_SHA_KEY,saved.content.sha);if(JSON.stringify(githubPayload())===snap)localStorage.removeItem(GH_DIRTY_KEY);else githubMarkDirty();githubStatus("Synchronisé — sauvegarde GitHub confirmée","ok");return true;
+ const saved=await githubApi("PUT",endpoint,body);localStorage.setItem(GH_SHA_KEY,saved.content.sha);if(JSON.stringify(githubPayload())===snap)localStorage.removeItem(GH_DIRTY_KEY);else githubMarkDirty();githubStatus("Synchronisé — sauvegarde GitHub confirmée","ok");return true;
 }
 function githubMarkDirty(){if(ghSuppressDirty)return;localStorage.setItem(GH_DIRTY_KEY,"1");if(githubToken()&&githubPass()&&navigator.onLine){clearTimeout(ghTimer);ghTimer=setTimeout(()=>githubSyncNow(false),1000)}}
 async function githubConnect(){
  try{
   if(!githubSaveConfig())return;const token=( $("#ghToken")?.value||"").trim(),pass=($("#ghPass")?.value||"");
   if(!token||pass.length<12)return toast("Saisissez le jeton GitHub et une phrase secrète d'au moins 12 caractères.");if(!window.crypto?.subtle)return toast("Le chiffrement nécessite HTTPS.");
-  sessionStorage.setItem(GH_TOKEN_KEY,token);sessionStorage.setItem(GH_PASS_KEY,pass);githubStatus("Vérification des accès GitHub…");
+  localStorage.setItem(GH_TOKEN_KEY,token);localStorage.setItem(GH_PASS_KEY,pass);githubStatus("Vérification des accès GitHub…");
   await githubApi("GET","/repos/"+encodeURIComponent(ghConfig.owner)+"/"+encodeURIComponent(ghConfig.repo));
   $("#ghToken").value="";$("#ghPass").value="";await githubSyncNow(true);
- }catch(e){sessionStorage.removeItem(GH_TOKEN_KEY);sessionStorage.removeItem(GH_PASS_KEY);githubStatus(e.message,"err");toast("Connexion GitHub impossible : "+e.message)}
+ }catch(e){localStorage.removeItem(GH_TOKEN_KEY);localStorage.removeItem(GH_PASS_KEY);githubStatus(e.message,"err");toast("Connexion GitHub impossible : "+e.message)}
 }
 function githubApplyPayload(payload){
  if(!payload||!Array.isArray(payload.groups)||!Array.isArray(payload.audit))throw Error("Données reçues de GitHub invalides.");
@@ -1813,17 +1813,17 @@ async function githubSyncNow(manual=false){
  ghBusy=true;try{
   githubStatus("Vérification de la version GitHub…");const remote=await githubReadRemote(),baseline=githubSha(),dirty=githubDirty();
   if(!remote){await githubWriteRemote("");if(manual)toast("Première sauvegarde chiffrée créée sur GitHub.");return}
-  if(!baseline){if(!db.groups?.length){githubApplyPayload(remote.payload);sessionStorage.setItem(GH_SHA_KEY,remote.sha);githubStatus("Données récupérées depuis GitHub","ok");render();return}
+  if(!baseline){if(!db.groups?.length){githubApplyPayload(remote.payload);localStorage.setItem(GH_SHA_KEY,remote.sha);githubStatus("Données récupérées depuis GitHub","ok");render();return}
    githubStatus("Une sauvegarde existe déjà sur GitHub. Choisissez de la récupérer ou de publier cet appareil.","err");if(manual)toast("Pour éviter toute perte, choisissez explicitement Récupérer GitHub ou Publier cet appareil.");return}
   if(dirty){if(remote.sha!==baseline){githubStatus("Conflit : GitHub a changé depuis la dernière synchronisation. Aucune donnée écrasée.","err");if(manual)toast("Conflit détecté. Exportez une sauvegarde, puis récupérez ou comparez les données.");return}
    await githubWriteRemote(baseline);if(manual)toast("Modifications enregistrées sur GitHub.");return}
-  if(remote.sha!==baseline){githubApplyPayload(remote.payload);sessionStorage.setItem(GH_SHA_KEY,remote.sha);githubStatus("Mise à jour récupérée depuis GitHub","ok");render()}else githubStatus("Tout est synchronisé avec GitHub","ok");
+  if(remote.sha!==baseline){githubApplyPayload(remote.payload);localStorage.setItem(GH_SHA_KEY,remote.sha);githubStatus("Mise à jour récupérée depuis GitHub","ok");render()}else githubStatus("Tout est synchronisé avec GitHub","ok");
  }catch(e){githubStatus(e.message,"err");if(manual)toast("Synchronisation GitHub : "+e.message)}finally{ghBusy=false;if(ghAgain){ghAgain=false;clearTimeout(ghTimer);ghTimer=setTimeout(()=>githubSyncNow(false),500)}}
 }
 async function githubPull(manual=false){
  try{if(!navigator.onLine)throw Error("Pas de connexion Internet.");if(!githubToken()||!githubPass())throw Error("Connectez cet appareil.");const remote=await githubReadRemote();if(!remote)throw Error("Aucune sauvegarde GitHub à récupérer.");
   if(!confirm("Remplacer les données locales par celles de GitHub ? Exportez d'abord une sauvegarde locale pour conserver une copie."))return;
-  githubApplyPayload(remote.payload);sessionStorage.setItem(GH_SHA_KEY,remote.sha);githubStatus("Données récupérées depuis GitHub","ok");render();toast("Récupération GitHub terminée.");
+  githubApplyPayload(remote.payload);localStorage.setItem(GH_SHA_KEY,remote.sha);githubStatus("Données récupérées depuis GitHub","ok");render();toast("Récupération GitHub terminée.");
  }catch(e){githubStatus(e.message,"err");toast(e.message)}
 }
 async function githubPublishLocal(){
@@ -1832,10 +1832,11 @@ async function githubPublishLocal(){
   const remote=await githubReadMeta();await githubWriteRemote(remote?.sha||"");toast("Données locales publiées sur GitHub.");
  }catch(e){githubStatus(e.message,"err");toast("Publication impossible : "+e.message)}
 }
-function githubDisconnect(){sessionStorage.removeItem(GH_TOKEN_KEY);sessionStorage.removeItem(GH_PASS_KEY);sessionStorage.removeItem(GH_SHA_KEY);githubStatus("Appareil déconnecté. Les données locales restent disponibles.");toast("Session GitHub supprimée de cet onglet.")}
+function githubDisconnect(){localStorage.removeItem(GH_TOKEN_KEY);localStorage.removeItem(GH_PASS_KEY);localStorage.removeItem(GH_SHA_KEY);githubStatus("Appareil déconnecté. Les données locales restent disponibles.");toast("Connexion GitHub supprimée de cet appareil.")}
 window.addEventListener("online",()=>githubSyncNow(false));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)githubSyncNow(false)});
 setInterval(()=>{if(githubToken()&&githubPass())githubSyncNow(false)},30000);
+setTimeout(()=>githubSyncNow(false),1500);
 
 /* Nettoyage des anciennes clés Supabase : la synchronisation utilise désormais GitHub. */
 try{["smarttontine_cloud_config_v1","smarttontine_cloud_session_v1","smarttontine_cloud_dirty_v1","smarttontine_cloud_version_v1"].forEach(k=>localStorage.removeItem(k));}catch(e){}
