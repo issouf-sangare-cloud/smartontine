@@ -401,6 +401,7 @@ body:not(#_) .lock{background:var(--bg)}
 body:not(#_) .toast{background:var(--toast);color:var(--toastfg);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 body:not(#_) #reportPreview img,body:not(#_) #policyPreview img,body:not(#_) #globalReportPreview img{border-color:var(--line);border-radius:10px}
 @media(min-width:600px){body:not(#_) nav{justify-content:safe center}}
+.portal{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;padding:16px 14px 40px}.portal .wrap{max-width:560px;margin:0 auto}.portal .card{margin-bottom:12px}.vbanner{border-radius:16px;padding:18px;text-align:center;color:#fff;margin-bottom:12px}.vbanner b{display:block;font-size:1.2rem;margin-bottom:4px}.vbanner span{font-size:.92rem;opacity:.95}.vbanner.ok{background:var(--green)}.vbanner.bad{background:var(--red)}.vbanner.warn{background:var(--amber)}.vbanner.mut{background:var(--soft);color:var(--ink);border:1px solid var(--line)}body[data-theme="dark"] .vbanner{color:#06140d}
 </style></head><body>
 <header class="brand-header"><div class="brand-lockup"><img src="./icon-192.png" alt="Logo SmartTontine" class="brand-logo"><div><h1>SmartTontine</h1><p>Ensemble, gérons mieux vos tontines</p></div></div></header>
 <main id="app"></main><nav id="nav" class="hidden"></nav><div id="toast" class="toast"></div><div id="lock" class="lock hidden"><div class="card"><h2>🔒 SmartTontine</h2><p class="muted" id="lockMsg">Entrez votre code PIN</p><input id="lockPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" onkeydown="if(event.key==='Enter')tryUnlock()"><button class="btn full" onclick="tryUnlock()">Déverrouiller</button><button class="btn danger full" onclick="forgotPin()">PIN oublié ?</button></div></div>
@@ -474,7 +475,7 @@ if(tab==="settings"){body=`<div class="card"><h2>🎨 Apparence et affichage</h2
 </select></label><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="qrToggle" ${qrOn()?"checked":""} onchange="setQrOn(this.checked)"> QR code sur les reçus et documents PNG</label><p class="hint">Vos préférences sont enregistrées sur cet appareil et conservées après fermeture de l'application.</p></div>
 <div class="card"><h2>Paramètres de la tontine</h2><label>Nom<input id="cfgname" value="${esc(g.name)}"></label><label>Montant (FCFA)<input id="cfgamount" type="number" min="1" value="${g.amount}"></label><label>Contact / compte de dépôt<input id="deposit" value="${esc(g.deposit)}" placeholder="Nom ou numéro"></label><label>Date limite / règle de paiement<input id="deadline" value="${esc(g.deadline)}" placeholder="Ex. le 5 de chaque mois"></label><label>Échéance du tour en cours (date précise)<input id="roundDue" type="date" value="${esc(r.dueDate||"")}"></label><p class="hint">${autoDue(g,r)?"Laissez vide pour utiliser l'échéance automatique : "+fmtLong(autoDue(g,r))+".":"Renseignez une date pour activer le suivi des retards sur ce tour."} Elle est reportée automatiquement au tour suivant.</p><label>Lien d’invitation du groupe WhatsApp<input id="grouplink" type="url" value="${esc(g.groupLink)}" placeholder="https://chat.whatsapp.com/..." /></label><p class="hint">Collez ici le lien d’invitation WhatsApp du groupe. Enregistrez les paramètres avant d’utiliser le rappel groupé.</p><button class="btn full" onclick="saveSettings()">Enregistrer les paramètres</button></div>
 ${importedCard(g)}<div class="card"><h2>Gestion des tontines</h2><label>Changer de tontine<select onchange="switchGroup(this.value)">${db.groups.map(x=>`<option value="${x.id}" ${x.id===g.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label><h3>Mes tontines</h3>${db.groups.map(x=>`<div class="row"><div class="grow"><b>${esc(x.name)}</b><small>${x.members.length} membre(s) · ${x.rounds.length} tour(s) · ${money(x.amount)}</small></div>${x.id===g.id?'<span class="pill">Active</span>':''}<button class="btn danger" onclick="deleteGroup('${x.id}')">Supprimer</button></div>`).join("")}${newGroupView()}<button class="btn secondary full" onclick="exportBackup()">⬇️ Exporter la sauvegarde JSON</button><label>Restaurer une sauvegarde JSON<input id="restoreFile" type="file" accept="application/json,.json" onchange="importBackup(event)"></label><button class="btn secondary full" onclick="exportCSV()">Exporter les paiements en CSV</button><button class="btn secondary full" onclick="installApp()">Installer l'application</button><p class="hint">Les données sont stockées localement dans ce navigateur. Exportez régulièrement une sauvegarde vers un autre support.</p></div>
-${cloudCard()}${penaltyCard()}${registryCard()}${backupCard()}${pinCard()}<div class="card"><h2>Sécurité et maintenance</h2><button class="btn danger" onclick="resetAll()">Réinitialiser toutes les données</button><p class="hint">La réinitialisation est définitive si aucune sauvegarde n'a été exportée.</p></div>`}
+${cloudCard()}${penaltyCard()}${registryCard()}${linksCard()}${backupCard()}${pinCard()}<div class="card"><h2>Sécurité et maintenance</h2><button class="btn danger" onclick="resetAll()">Réinitialiser toutes les données</button><p class="hint">La réinitialisation est définitive si aucune sauvegarde n'a été exportée.</p></div>`}
 if(tab==="tools")body=toolsView(g);if(tab==="policy")body=policyView(g);
 app.innerHTML=undoBar()+(tab==="home"?backupBanner():"")+body;if(tab==="policy")initSigPad();makeAccordions();
  if(tab==="settings"){
@@ -636,7 +637,7 @@ function receiptCanvas(p){
 }
 
 /* ===== QR CODE sur les documents ===== */
-const QRS=250;
+const QRS=300;
 function qrOn(){try{return localStorage.getItem("smarttontine_qr_off")!=="1"}catch(e){return true}}
 function setQrOn(v){try{localStorage.setItem("smarttontine_qr_off",v?"0":"1")}catch(e){}toast(v?"QR code activé sur les documents.":"QR code désactivé.")}
 /* SHA-256 + HMAC synchrones : sceau d'authenticité des documents */
@@ -672,7 +673,7 @@ function qrDoc(g,type,pairs){
  L.push("Émis le "+new Date().toLocaleDateString("fr-FR"));
  const seal=qrSeal(g,L.join("\n"));L.push("Sceau : "+seal);
  try{const R=g.registry=g.registry||[];if(!R.some(x=>x.seal===seal)){R.unshift({seal,type,at:dateNow(),info:(pairs||[]).filter(p=>p&&clean(p[1])).map(p=>p[0]+" : "+clean(p[1])).join(" · ").slice(0,160)});if(R.length>500)R.length=500;persist()}}catch(e){}
- return L.join("\n");
+ const txt=L.join("\n");if(verifLinkOn())return siteBase()+"#v="+b64uEnc(txt);return txt;
 }
 function contactQr(g,msg,title,text){
  if(!qrOn())return null;
@@ -696,7 +697,7 @@ function drawQR(x,q,px,py,size){
 function qrCaption(x,tx,ty,maxW,acc,F,title,text){
  x.fillStyle=acc;x.font=`bold 22px ${F}`;x.textAlign="left";x.fillText(title||"CODE DE VÉRIFICATION",tx,ty);
  x.fillStyle="#53665a";x.font=`20px ${F}`;
- const words=String(text||"Scannez ce QR code avec un téléphone pour lire les références de ce document. Contrôle possible dans SmartTontine : Réglages › Vérifier un document.").split(" ");
+ const words=String(text||(verifLinkOn()?"Scannez ce QR code avec l'appareil photo du téléphone : une page de vérification s'ouvre et affiche les références de ce document. Le gérant en certifie l'authenticité.":"Scannez ce QR code avec un téléphone pour lire les références de ce document. Contrôle possible dans SmartTontine : Réglages › Vérifier un document.")).split(" ");
  let line="",yy=ty+34;
  words.forEach(w=>{const t=line?line+" "+w:w;if(x.measureText(t).width>maxW&&line){x.fillText(line,tx,yy);yy+=28;line=w}else line=t});
  if(line)x.fillText(line,tx,yy);
@@ -734,6 +735,7 @@ async function verifyFile(inp){
  }catch(e){if(box)box.innerHTML='<p class="hint">Image illisible.</p>'}
 }
 function verifyText(t){
+ t=verifyExtract(t);
  const box=$("#vResult");if(!box)return;const g=active();
  const bad=(m)=>{box.innerHTML=`<div class="card" style="border-color:var(--red)"><b>❌ ${esc(m)}</b></div>`};
  const lines=String(t||"").replace(/\r/g,"").split("\n").map(s=>s.trim()).filter(Boolean);
@@ -1506,7 +1508,7 @@ function toolsView(g){const r=round(g),late=g.members.filter(m=>isLate(g,r,m)),p
  const recent=r.payments.slice().reverse().slice(0,15),undo=`<div class="card"><h2>↩️ Annuler un paiement</h2><p class="hint">Le paiement reste visible, barré, avec le motif.</p>${recent.map(p=>`<div class="row"><div class="grow"><b style="${p.void?"text-decoration:line-through":""}">${esc(p.memberName)} · ${money(p.amount)}</b><small>${p.void?"Annulé : "+esc(p.void.reason):dateFR(p.at)}</small></div>${p.void||r.done?"":`<button class="btn danger" onclick="voidPay('${p.id}')">Annuler</button>`}</div>`).join("")||'<p class="hint">Aucun paiement ce tour.</p>'}</div>`;
  const step=g.freq==="weekly"?7:30,base=new Date(r.started||Date.now()),left=g.members.filter(m=>!m.received&&m.id!==r.beneficiary);
  const cal=`<div class="card"><h2>🗓️ Calendrier du cycle</h2>${g.rounds.filter(x=>(x.cycle||1)===g.cycle).map(x=>{const b=g.members.find(m=>m.id===x.beneficiary);return `<div class="row"><div class="grow"><b>Tour ${x.n}</b><small>${b?esc(b.name):"Bénéficiaire à désigner"}${x.done?" · clôturé":" · en cours"}</small></div></div>`}).join("")}${left.map((m,i)=>{const d=new Date(base.getTime()+(i+1)*step*864e5);return `<div class="row"><div class="grow"><b>${esc(m.name)}</b><small>Passage prévu vers ${d.toLocaleDateString("fr-FR",{month:"long",year:"numeric"})}</small></div></div>`}).join("")}<p class="hint">Dates indicatives : l'ordre réel dépend des désignations.</p></div>`;
- return dash+quick+search+undo+cal+planCard(g)+sharesCard(g)+chartCard(g)}
+ return dash+forecastCard(g)+quick+search+undo+cal+planCard(g)+sharesCard(g)+portalCard(g)+chartCard(g)}
 function quickPay(){const g=active(),r=round(g);if(r.done)return toast("Ce tour est clôturé.");const ids=[...document.querySelectorAll(".qp:checked")].map(x=>x.value);if(!ids.length)return toast("Cochez au moins un membre.");
  ids.forEach(mid=>{const m=g.members.find(x=>x.id===mid),due=Math.max(0,mdue(g,mid)-paidBy(r,mid));if(!m||!due)return;const p={id:id(),memberId:mid,memberName:m.name,amount:due,extra:0,at:dateNow(),order:r.payments.length+1};r.payments.push(p);log("Cotisation reçue",`${m.name} · ${money(due)} · tour ${r.n} · ordre ${p.order} (saisie rapide)`)});persist();render();toast(ids.length+" paiement(s) enregistré(s).")}
 function voidPay(pid){const g=active(),r=round(g),p=r.payments.find(x=>x.id===pid);if(!p||p.void||r.done)return;const why=prompt("Motif de l'annulation de "+p.memberName+" · "+money(p.amount)+" :");if(why===null)return;if(!why.trim())return toast("Un motif est obligatoire.");
@@ -1651,7 +1653,7 @@ async function statementExport(mid,mode){
 function showStatement(mid){
  const g=active(),m=g.members.find(x=>x.id===mid);if(!m)return;
  const d=memberData(g,m),ov=document.createElement("div");ov.className="mdl";
- ov.innerHTML=`<div class="card"><h2>📄 Relevé de cotisation · ${esc(m.name)}</h2><p class="hint">🎁 ${m.received?"Déjà bénéficié":"Non bénéficié"}</p><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><b>${money(d.expectedAll)}</b><small>Total prévu</small></div><div class="stat"><b>${money(d.paidCash)}</b><small>Déjà cotisé</small></div><div class="stat"><b>${money(d.dueAll)}</b><small>Reste à cotiser</small></div><div class="stat"><b>${m.received?money(d.gotTotal):"—"}</b><small>Montant reçu</small></div></div>${d.due>0?`<p class="hint">⏳ Dont tour ${cyclePos(g,d.r)}/${g.members.length} à payer : <b>${money(d.due)}</b>${d.lateNow?" · ⚠️ en retard":""}</p>`:""}${d.credit>0?`<p class="hint">💼 Avance en cours : <b>${money(d.credit)}</b></p>`:""}<h3>Paiements (${d.rows.length})</h3>${d.miss?`<div class="row" style="padding:6px 0"><div class="grow">Tours 1 à ${d.miss}<small>Importés sans détail · réglés</small></div><span class="pill">${money(d.miss*g.amount)}</span></div>`:""}${d.rows.map(x=>`<div class="row" style="padding:6px 0"><div class="grow">Tour ${x.n}<small>${dateFR(x.at)}${x.adv?" · via avance":""}${x.extra>0?" · + avance "+money(x.extra):""}</small></div><span class="pill">${money(x.amount)}</span></div>`).join("")||(d.miss?"":"<p class=muted>Aucun paiement enregistré.</p>")}<div class="statement-actions" style="margin-top:12px"><button class="btn" id="stWa" type="button">📲 WhatsApp</button><button class="btn secondary" id="stCopy" type="button">📋 Copier</button><button class="btn secondary" id="stPngPreview" type="button">👁️ Aperçu PNG</button><button class="btn secondary" id="stPngShare" type="button">📤 Partager PNG</button><button class="btn secondary" id="stPngDownload" type="button">⬇️ Télécharger PNG</button><button class="btn secondary" id="stPdf" type="button">📄 PDF</button><button class="btn danger" id="stClose" type="button">Fermer</button></div>${m.phone?"":'<p class="hint">Aucun numéro enregistré : WhatsApp vous laissera choisir le destinataire.</p>'}</div>`;
+ ov.innerHTML=`<div class="card"><h2>📄 Relevé de cotisation · ${esc(m.name)}</h2><p class="hint">🎁 ${m.received?"Déjà bénéficié":"Non bénéficié"}</p><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><b>${money(d.expectedAll)}</b><small>Total prévu</small></div><div class="stat"><b>${money(d.paidCash)}</b><small>Déjà cotisé</small></div><div class="stat"><b>${money(d.dueAll)}</b><small>Reste à cotiser</small></div><div class="stat"><b>${m.received?money(d.gotTotal):"—"}</b><small>Montant reçu</small></div></div>${d.due>0?`<p class="hint">⏳ Dont tour ${cyclePos(g,d.r)}/${g.members.length} à payer : <b>${money(d.due)}</b>${d.lateNow?" · ⚠️ en retard":""}</p>`:""}${d.credit>0?`<p class="hint">💼 Avance en cours : <b>${money(d.credit)}</b></p>`:""}<h3>Paiements (${d.rows.length})</h3>${d.miss?`<div class="row" style="padding:6px 0"><div class="grow">Tours 1 à ${d.miss}<small>Importés sans détail · réglés</small></div><span class="pill">${money(d.miss*g.amount)}</span></div>`:""}${d.rows.map(x=>`<div class="row" style="padding:6px 0"><div class="grow">Tour ${x.n}<small>${dateFR(x.at)}${x.adv?" · via avance":""}${x.extra>0?" · + avance "+money(x.extra):""}</small></div><span class="pill">${money(x.amount)}</span></div>`).join("")||(d.miss?"":"<p class=muted>Aucun paiement enregistré.</p>")}<div class="statement-actions" style="margin-top:12px"><button class="btn" id="stWa" type="button">📲 WhatsApp</button><button class="btn secondary" id="stCopy" type="button">📋 Copier</button><button class="btn secondary" id="stPngPreview" type="button">👁️ Aperçu PNG</button><button class="btn secondary" id="stPngShare" type="button">📤 Partager PNG</button><button class="btn secondary" id="stPngDownload" type="button">⬇️ Télécharger PNG</button><button class="btn secondary" id="stPdf" type="button">📄 PDF</button><button class="btn secondary" id="stPortal" type="button">🔗 Espace membre</button><button class="btn danger" id="stClose" type="button">Fermer</button></div>${m.phone?"":'<p class="hint">Aucun numéro enregistré : WhatsApp vous laissera choisir le destinataire.</p>'}</div>`;
  document.body.appendChild(ov);
  const close=()=>ov.remove();
  ov.addEventListener("click",e=>{if(e.target===ov)close()});
@@ -1661,6 +1663,7 @@ function showStatement(mid){
  ov.querySelector("#stPngShare").onclick=()=>statementExport(mid,"share");
  ov.querySelector("#stPngDownload").onclick=()=>statementExport(mid,"download");
  ov.querySelector("#stPdf").onclick=()=>statementExport(mid,"pdf");
+ ov.querySelector("#stPortal").onclick=()=>{close();portalShare(mid)};
  ov.querySelector("#stWa").onclick=()=>{
   const phone=normalizedWhatsApp(m.phone),url="https://wa.me/"+(phone.length>=8?phone:"")+"?text="+encodeURIComponent(statementText(g,m));
   const win=window.open(url,"_blank");if(!win)window.location.href=url;
@@ -1845,8 +1848,124 @@ async function cloudSyncNow(manual=false){
 window.addEventListener("online",()=>cloudSyncNow(false));
 setInterval(()=>{if(cloudSession?.access_token)cloudSyncNow(false)},30000);
 
+/* ===== Liens : espace membre, vérification publique ===== */
+function siteBase(){try{const c=String(db.siteUrl||"").trim();if(/^https?:\/\//i.test(c))return c.split("#")[0];if(/^https?:$/.test(location.protocol))return location.href.split("#")[0].split("?")[0]}catch(e){}return""}
+function verifLinkOn(){return db.verifLink!==false&&!!siteBase()}
+function b64uEnc(str){const b=new TextEncoder().encode(String(str));let s="";b.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function b64uDec(t){t=String(t).replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";const s=atob(t);return new TextDecoder().decode(Uint8Array.from(s,c=>c.charCodeAt(0)))}
+function dDay(iso){const t=Date.parse(iso);return isNaN(t)?0:Math.floor(t/864e5)}
+function frDay(n){return n?new Date(n*864e5).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}):"—"}
+function sealRegister(g,seal,type,info){try{const R=g.registry=g.registry||[];if(!R.some(x=>x.seal===seal)){R.unshift({seal,type,at:dateNow(),info:String(info||"").slice(0,160)});if(R.length>500)R.length=500;persist()}}catch(e){}}
+function linksCard(){const auto=/^https?:$/.test(location.protocol)?location.href.split("#")[0].split("?")[0]:"";
+ return `<div class="card"><h2>🔗 Liens et vérification</h2><label>Adresse publique du site<input id="siteUrl" type="url" value="${esc(db.siteUrl||"")}" placeholder="${esc(auto||"https://votre-nom.github.io/votre-site/")}"></label><p class="hint">Sert aux liens d'espace membre et au lien de vérification dans le QR des documents. Laissez vide pour utiliser l'adresse actuelle${auto?" : "+esc(auto):" (indisponible : site ouvert en local)"}.</p><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="verifLinkOn" ${db.verifLink!==false?"checked":""}> QR des documents = lien de vérification</label><p class="hint">Un scan avec l'appareil photo ouvre une page qui affiche le document. Sur le téléphone du gérant, elle confirme aussi l'authenticité du sceau. Les anciens documents restent vérifiables par « Vérifier un document ».</p><button class="btn full" onclick="saveLinks()">Enregistrer</button></div>`}
+function saveLinks(){const u=($("#siteUrl").value||"").trim();if(u&&!/^https?:\/\//i.test(u))return toast("L'adresse doit commencer par https://");db.siteUrl=u.split("#")[0];db.verifLink=$("#verifLinkOn").checked;persist();toast("Liens enregistrés.")}
+function verifyExtract(t){t=String(t||"").trim();const m=t.match(/#v=([A-Za-z0-9_-]+)/);if(m){try{return b64uDec(m[1])}catch(e){}}return t}
+function verifyEval(text){
+ const lines=String(text||"").replace(/\r/g,"").split("\n").map(s=>s.trim()).filter(Boolean);
+ if(!lines.length||!/^SMARTTONTINE/i.test(lines[0]))return{state:"foreign"};
+ const si=lines.findIndex(l=>/^Sceau\s*:/i.test(l)),F={};
+ lines.slice(1,si<0?lines.length:si).forEach(l=>{const i=l.indexOf(":");if(i>0)F[l.slice(0,i).trim()]=l.slice(i+1).trim()});
+ const type=(lines[0].split("·")[1]||"Document").trim();
+ if(si<0)return{state:"noseal",F,type};
+ const seal=lines[si].split(":").slice(1).join(":").trim().toUpperCase(),body=lines.slice(0,si).join("\n"),gs=(db&&db.groups)||[];
+ if(!gs.length)return{state:"unchecked",F,type,seal};
+ const g=gs.find(x=>x.sealKey&&qrSeal(x,body)===seal);
+ return g?{state:"ok",F,type,seal,g}:{state:"bad",F,type,seal};
+}
+function portalShell(inner){const old=document.getElementById("portal");if(old)old.remove();const p=document.createElement("div");p.id="portal";p.className="portal";p.innerHTML=`<div class="wrap">${inner}</div>`;document.body.appendChild(p);p.scrollTop=0;return p}
+function closePortal(){const p=document.getElementById("portal");if(p)p.remove();try{history.replaceState(null,"",location.pathname+location.search)}catch(e){location.hash=""}}
+function verifyPage(text){
+ const R=verifyEval(text),locked=!!db.pin&&!unlocked;
+ const B={ok:["ok","✅ Document authentique","Émis par cette tontine, contenu non modifié."],bad:["bad","❌ Sceau non reconnu","Document modifié, ou non émis par une tontine de cet appareil. Ne l'acceptez pas sans l'avis du gérant."],unchecked:["mut","ℹ️ Document lu","Contenu lu depuis le QR. Seul le gérant peut certifier ce document : montrez-lui cet écran, ou demandez-lui de scanner le QR avec son application."],noseal:["warn","⚠️ Document sans sceau","Émis avant l'activation du sceau : authenticité non garantie."],foreign:["bad","❌ QR non reconnu","Ce lien ne correspond pas à un document SmartTontine."]}[R.state];
+ const rows=R.F?Object.entries(R.F).map(([k,v])=>`<div class="row"><div class="grow"><small>${esc(k)}</small><b>${esc(v)}</b></div></div>`).join(""):"";
+ const rec=(R.state==="ok"&&!locked)?findRecord(R.g,R.F):"";
+ const mgr=!!(db.groups&&db.groups.length);
+ const p=portalShell(`<div class="vbanner ${B[0]}"><b>${B[1]}</b><span>${esc(B[2])}</span></div>${R.F?`<div class="card"><h2>${esc(R.type)}</h2>${rows}${R.seal?`<div class="row"><div class="grow"><small>Sceau</small><b>${esc(R.seal)}</b></div></div>`:""}${rec}</div>`:""}<p class="hint" style="text-align:center">SmartTontine · vérification de document</p><button class="btn ${mgr?"":"secondary"} full" id="pvClose">${mgr?"Ouvrir l'application":"Fermer"}</button>`);
+ p.querySelector("#pvClose").onclick=closePortal;
+}
+function portalData(g,m){
+ const d=memberData(g,m),R=(g.policy&&g.policy.rules)||{},r=round(g),cy=g.cycle||1,dd=r?dueDateOf(g,r):null,tl=normalizedWhatsApp(R.tel||"");
+ const o={v:1,g:g.name,m:m.name,th:db.theme||"green",t:dDay(dateNow()),k:[d.expectedAll,d.paidCash,d.dueAll,m.received?d.gotTotal:0],r:m.received?1:0,
+  c:r?[r.n,cyclePos(g,r),g.members.length,d.due,d.lateNow?1:0,dd?dDay(dd.toISOString()):0,r.done?1:0]:null,
+  p:d.rows.slice(-12).map(x=>[x.n,x.cycle,x.amount+(x.extra||0),dDay(x.at)]),n:d.rows.length+(d.miss||0),
+  o:g.rounds.filter(x=>x.done&&(x.cycle||1)===cy).slice(-8).map(x=>[x.n,x.beneficiaryName||"",dDay(x.closedAt)]),dp:g.deposit||""};
+ if(tl&&tl.length>=8)o.tl=tl;
+ return o;
+}
+function portalLink(g,m){const base=siteBase();if(!base)return"";const d=portalData(g,m),seal=qrSeal(g,JSON.stringify(d));sealRegister(g,seal,"ESPACE MEMBRE","Membre : "+m.name);return base+"#m="+b64uEnc(JSON.stringify({d,s:seal}))}
+function portalPage(P){
+ const d=P&&P.d;if(!d||!d.m)throw new Error("lien");
+ if(["green","blue","violet","orange","dark"].includes(d.th))document.body.dataset.theme=d.th;
+ const gs=(db&&db.groups)||[],ok=gs.some(x=>x.sealKey&&qrSeal(x,JSON.stringify(d))===String(P.s||"").toUpperCase());
+ const k=d.k||[0,0,0,0],pct=k[0]?Math.max(0,Math.min(100,Math.round(k[1]/k[0]*100))):0,age=Math.max(0,Math.floor(Date.now()/864e5)-(d.t||0)),c=d.c;
+ const cur=c?(c[6]?`<p class="hint">Le tour ${c[0]} est clôturé. Le prochain tour n'est pas encore ouvert.</p>`:(c[3]>0?`<div class="stat" style="margin-top:8px"><b>${money(c[3])}</b><small>À payer pour le tour ${c[1]}/${c[2]}${c[5]?" avant le "+frDay(c[5]):""}${c[4]?" · ⚠️ en retard":""}</small></div>`:`<p class="hint">✅ Vous êtes à jour pour le tour ${c[1]}/${c[2]}.</p>`)):"";
+ const pays=(d.p||[]).slice().reverse().map(x=>`<div class="row"><div class="grow"><b>Tour ${x[0]}${x[1]>1?" · cycle "+x[1]:""}</b><small>${frDay(x[3])}</small></div><span class="pill">${money(x[2])}</span></div>`).join("")||'<p class="muted">Aucun paiement enregistré.</p>';
+ const more=(d.n||0)>(d.p||[]).length?`<p class="hint">${(d.p||[]).length} derniers paiements affichés sur ${d.n}. Les totaux ci-dessus sont complets.</p>`:"";
+ const served=(d.o||[]).map(x=>`<div class="row"><div class="grow"><b>Tour ${x[0]}</b><small>${esc(x[1]||"—")}${x[2]?" · "+frDay(x[2]):""}</small></div></div>`).join("");
+ const mgr=gs.length>0,seal=esc(String(P.s||""));
+ const p=portalShell(`<div class="card"><h2>👤 ${esc(d.m)}</h2><p class="muted">Tontine « ${esc(d.g)} » · situation au ${frDay(d.t)}</p>${age>7?`<p class="hint" style="color:var(--amber)">⚠️ Cette page date de ${age} jours : demandez un lien à jour au gérant.</p>`:""}<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><b>${money(k[0])}</b><small>Total prévu</small></div><div class="stat"><b>${money(k[1])}</b><small>Déjà cotisé</small></div><div class="stat"><b>${money(k[2])}</b><small>Reste à cotiser</small></div><div class="stat"><b>${d.r?money(k[3]):"—"}</b><small>${d.r?"Montant reçu":"Pas encore bénéficiaire"}</small></div></div><div class="progress" style="margin-top:10px"><i style="width:${pct}%"></i></div><p class="hint">${pct} % de vos cotisations réglées</p>${cur}</div>
+ <div class="card"><h2>🧾 Mes paiements</h2>${pays}${more}</div>${served?`<div class="card"><h2>🎁 Tours déjà servis</h2>${served}</div>`:""}
+ ${d.dp||d.tl?`<div class="card"><h2>💳 Payer et prévenir</h2>${d.dp?`<p>Dépôt : <b>${esc(d.dp)}</b></p>`:""}${d.tl?`<button class="btn full" id="ptWa">📲 Prévenir le gérant sur WhatsApp</button>`:""}</div>`:""}
+ <div class="vbanner ${ok?"ok":mgr?"bad":"mut"}" style="margin-top:12px"><b>${ok?"✅ Sceau vérifié":mgr?"❌ Sceau non reconnu":"🔒 Sceau "+seal}</b><span>${ok?"Données certifiées par le gérant.":mgr?"Cette page a été modifiée, ou n'a pas été émise par une tontine de cet appareil.":"Page en lecture seule générée par le gérant. Seul le gérant peut en certifier l'authenticité."}</span></div>
+ <p class="hint" style="text-align:center">SmartTontine · espace membre · aucune donnée modifiable ici</p>${mgr?`<button class="btn full" id="ptClose">Ouvrir l'application</button>`:""}`);
+ const w=p.querySelector("#ptWa");if(w)w.onclick=()=>{const u="https://wa.me/"+d.tl+"?text="+encodeURIComponent("Bonjour, j'ai payé ma cotisation"+(c?" du tour "+c[0]:"")+" (tontine « "+d.g+" »).");const win=window.open(u,"_blank");if(!win)location.href=u};
+ const cl=p.querySelector("#ptClose");if(cl)cl.onclick=closePortal;
+}
+function portalCard(g){const base=siteBase();
+ return `<div class="card"><h2>🔗 Espaces membres</h2><p class="muted">Chaque membre consulte sa situation, ses paiements et le tour en cours depuis un lien ou un QR, sans installer l'appli ni créer de compte. Lecture seule.</p>${base?"":`<p class="hint" style="color:var(--amber)">⚠️ Adresse publique inconnue (site ouvert en local). Renseignez-la dans Réglages › Liens et vérification.</p>`}${g.members.map(m=>`<div class="row"><div class="grow"><b>${esc(m.name)}</b><small>${m.phone?esc(m.phone):"Pas de numéro"}</small></div><button class="btn secondary" onclick="portalShare('${m.id}')">🔗 Lien / QR</button></div>`).join("")}<p class="hint">Un lien est une photo de la situation à la date d'envoi : il ne se met pas à jour tout seul. Renvoyez-en un nouveau après chaque tour.</p></div>`}
+function portalShare(mid){
+ const g=active(),m=g&&g.members.find(x=>x.id===mid);if(!m)return;
+ const url=portalLink(g,m);if(!url)return toast("Renseignez l'adresse publique du site dans Réglages (le site doit être en ligne).");
+ const msg=`Bonjour ${m.name}, voici votre espace membre de la tontine « ${g.name} » : votre situation, vos paiements et le tour en cours.\n${url}\n(Page en lecture seule, à jour au ${new Date().toLocaleDateString("fr-FR")}.)`;
+ const box=document.createElement("div");box.className="mdl";
+ box.innerHTML=`<div class="card"><h2>🔗 Espace membre · ${esc(m.name)}</h2><p class="hint">Lecture seule, sans mot de passe. Le lien contient la situation de ${esc(m.name)} à ce jour.</p><canvas id="pqr" style="display:block;margin:8px auto;max-width:100%;border-radius:10px"></canvas><p class="hint" id="pqrNote" style="text-align:center"></p><button class="btn full" id="pWa" type="button">📲 Envoyer sur WhatsApp</button><button class="btn secondary full" id="pCopy" type="button">📋 Copier le lien</button><button class="btn secondary full" id="pShare" type="button">📤 Partager…</button><button class="btn secondary full" id="pClose" type="button">Fermer</button></div>`;
+ document.body.appendChild(box);
+ const q=qrMatrix(url,"L"),cv=box.querySelector("#pqr");
+ if(q){const n=q.getModuleCount(),cell=Math.max(2,Math.floor(340/(n+8))),tot=cell*(n+8);cv.width=tot;cv.height=tot;drawQR(cv.getContext("2d"),q,0,0,340);box.querySelector("#pqrNote").textContent="Le membre peut scanner ce QR avec l'appareil photo."}else{cv.remove();box.querySelector("#pqrNote").textContent="Lien trop long pour un QR : envoyez-le par WhatsApp ou copiez-le."}
+ const close=()=>box.remove();box.addEventListener("click",e=>{if(e.target===box)close()});box.querySelector("#pClose").onclick=close;
+ box.querySelector("#pCopy").onclick=()=>{copyText(url);toast("Lien copié.")};
+ box.querySelector("#pShare").onclick=async()=>{if(navigator.share){try{await navigator.share({title:"Espace membre · "+g.name,text:msg});return}catch(e){if(e&&e.name==="AbortError")return}}copyText(msg);toast("Message copié.")};
+ box.querySelector("#pWa").onclick=()=>{const ph=normalizedWhatsApp(m.phone),u="https://wa.me/"+(ph.length>=8?ph:"")+"?text="+encodeURIComponent(msg);const win=window.open(u,"_blank");if(!win)location.href=u;log("Espace membre","Lien envoyé à "+m.name);persist()};
+}
+function routeHash(){
+ const h=location.hash||"",old=document.getElementById("portal");if(old)old.remove();let m;
+ try{if((m=h.match(/^#v=([A-Za-z0-9_-]+)/)))verifyPage(b64uDec(m[1]));else if((m=h.match(/^#m=([A-Za-z0-9_-]+)/)))portalPage(JSON.parse(b64uDec(m[1])))}catch(e){portalShell(`<div class="vbanner bad"><b>❌ Lien illisible</b><span>Ce lien est incomplet ou abîmé. Demandez-en un nouveau au gérant.</span></div>`)}
+}
+/* ===== Prévisions ===== */
+function tourGap(g){if(g.freq==="weekly")return 7;if(g.freq==="monthly")return 0;const st=g.rounds.map(r=>Date.parse(r.started)).filter(t=>t).sort((a,b)=>a-b),df=[];for(let i=1;i<st.length;i++)df.push((st[i]-st[i-1])/864e5);df.sort((a,b)=>a-b);return Math.max(7,Math.round(df.length?df[Math.floor(df.length/2)]:30))}
+function lateStats(g,m){const cl=g.rounds.filter(r=>r.done&&dueDateOf(g,r)&&!(m.created&&r.closedAt&&new Date(r.closedAt)<new Date(m.created)));return{n:cl.length,late:cl.filter(r=>wasLate(g,r,m)).length}}
+function forecastData(g){
+ const r=round(g);if(!r||!g.members.length)return null;
+ const cy=g.cycle||1,cr=g.rounds.filter(x=>(x.cycle||1)===cy),miss=cy===1?missingTours(g):0,total=Math.max(g.members.length,cr.length+miss),closed=miss+cr.filter(x=>isClosed(g,x)).length,remaining=Math.max(0,total-closed);
+ const risk=g.members.map(m=>{const h=lateStats(g,m);return{m,n:h.n,late:h.late,p:h.n>=2?h.late/(h.n+1):null}}),known=risk.filter(x=>x.p!==null),avgP=known.length?known.reduce((a,x)=>a+x.p,0)/known.length:null;
+ const pOf=mid=>{const x=risk.find(y=>y.m.id===mid);return x&&x.p!==null?x.p:(avgP||0)};
+ const pot=potOf(g),gap=tourGap(g),firstN=r.done?r.n+1:r.n;
+ let base=dueDateOf(g,r)||new Date(Date.parse(r.started||Date.now())+(gap||30)*864e5);
+ if(r.done)base=gap?new Date(base.getTime()+gap*864e5):addMonths(base,1);
+ const at=i=>gap?new Date(base.getTime()+i*gap*864e5):addMonths(base,i),N=Math.min(remaining,8),rows=[];
+ for(let i=0;i<N;i++){const open=!r.done&&i===0;
+  const exp=g.members.reduce((a,m)=>{const du=mdue(g,m.id),pd=open?Math.min(du,paidBy(r,m.id)):0;return a+pd+(du-pd)*(1-pOf(m.id))},0);
+  rows.push({n:firstN+i,date:at(i),pot,exp:Math.round(exp),open})}
+ const coll=r.done?0:r.payments.filter(p=>!p.void).reduce((a,p)=>a+p.amount,0);
+ const toCollect=remaining*pot-coll,onTime=rows.reduce((a,x)=>a+x.exp,0),sumPot=rows.reduce((a,x)=>a+x.pot,0);
+ return{remaining,total,closed,rows,pot,end:remaining>0?at(remaining-1):null,toCollect,coverage:sumPot?onTime/sumPot:1,hasHistory:known.length>0,risk:risk.filter(x=>x.p!==null).sort((a,b)=>b.p-a.p),coll,r}
+}
+function forecastCard(g){
+ const F=forecastData(g);if(!F)return"";
+ const fd=d=>d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"}),fl=d=>d.toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
+ if(!F.remaining)return `<div class="card"><h2>🔮 Prévisions</h2><p class="hint">✅ Tous les tours du cycle sont clôturés. Les prévisions reprendront à l'ouverture du prochain cycle.</p></div>`;
+ const first=F.rows[0],miss=first?first.pot-first.exp:0;
+ const W=320,H=120,n=F.rows.length,bw=Math.max(14,Math.floor(W/n)-8);
+ const bars=F.rows.map((x,i)=>{const X=i*(bw+8)+4,hp=x.pot?H:0,he=x.pot?Math.round(x.exp/x.pot*H):0;return `<rect x="${X}" y="${H-hp}" width="${bw}" height="${hp}" rx="4" fill="#9aa8a0" opacity=".28"/><rect x="${X}" y="${H-he}" width="${bw}" height="${he}" rx="4" fill="${x.open?"#a15c00":"#08784b"}"/><text x="${X+bw/2}" y="${H+13}" font-size="9" text-anchor="middle" fill="#637168">T${x.n}</text><text x="${X+bw/2}" y="${H+24}" font-size="8" text-anchor="middle" fill="#8a948e">${fd(x.date)}</text>`}).join("");
+ const riskRows=F.risk.filter(x=>x.late>=1&&x.p>=.2).slice(0,5).map(x=>{const hi=x.p>=.4;return `<div class="row"><div class="grow"><b>${esc(x.m.name)}</b><small>${x.late} retard(s) sur ${x.n} tour(s) clôturé(s)</small></div><span class="pill ${hi?"":"pending"}" style="${hi?"background:var(--redsoft,#fde8e6);color:var(--red)":""}">${hi?"Risque élevé":"Risque moyen"} · ${Math.round(x.p*100)} %</span></div>`}).join("");
+ return `<div class="card"><h2>🔮 Prévisions</h2>
+ <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><b>${F.end?fl(F.end):"—"}</b><small>Fin du cycle estimée</small></div><div class="stat"><b>${F.remaining} / ${F.total}</b><small>Tours restants</small></div><div class="stat"><b>${money(F.toCollect)}</b><small>À collecter d'ici la fin</small></div><div class="stat"><b>${Math.round(F.coverage*100)} %</b><small>Collecte attendue à l'échéance</small></div></div>
+ <h3>Cagnotte attendue par tour</h3><svg viewBox="0 0 ${W} ${H+30}" style="width:100%">${bars}</svg><p class="hint">Gris : cagnotte complète (${money(F.pot)}). Plein : part attendue à l'échéance d'après l'historique de retards${F.rows[0]&&F.rows[0].open?" (orange : tour en cours, paiements déjà reçus inclus)":""}.</p>
+ ${F.hasHistory?(miss>0?`<p class="hint">⚠️ Au tour ${first.n}, il pourrait manquer environ <b>${money(Math.round(miss))}</b> à l'échéance si chacun se comporte comme d'habitude.</p>`:`<p class="hint">✅ Aucun manque attendu à l'échéance du tour ${first.n}.</p>`):`<p class="hint">Les estimations de retard apparaîtront après au moins 2 tours clôturés avec une échéance renseignée.</p>`}
+ ${riskRows?`<h3>Membres à surveiller</h3>${riskRows}`:(F.hasHistory?`<p class="hint">Aucun membre à risque notable.</p>`:"")}
+ <p class="hint">Estimations basées sur l'historique : elles ne remplacent pas le suivi des paiements. Les dates suivent la fréquence de la tontine.</p></div>`}
 function registerSW(){if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{})}
-prevStr=JSON.stringify(db);registerSW();render();showLock();
+prevStr=JSON.stringify(db);registerSW();render();showLock();routeHash();window.addEventListener("hashchange",routeHash);
 </script><script>/* Garde l'onglet actif visible dans la barre défilante */
 (function(){var n=document.getElementById('nav');if(!n||!window.MutationObserver)return;
 new MutationObserver(function(){var a=n.querySelector('.active');if(a&&a.scrollIntoView)a.scrollIntoView({inline:'center',block:'nearest'})})
