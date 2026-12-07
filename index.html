@@ -3,7 +3,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08784b"><meta name="description" content="Gestion hors ligne de tontines : membres, cotisations, tours, reçus et sauvegardes.">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="manifest" href="manifest.webmanifest"><title>SmartTontine Pro</title>
+<link rel="manifest" href="manifest.webmanifest" id="mf"><script>(function(){try{if(!/^#[mc]=/.test(location.hash))return;var L=document.getElementById("mf"),b=location.href.split("#")[0].split("?")[0],U=function(p){return new URL(p,b).href};
+function go(ic){if(!ic.length)ic=[{src:U("icon-192.png"),sizes:"192x192",type:"image/png"}];var m={id:b+"?espace-membre",name:"SmartTontine · Espace membre",short_name:"Ma tontine",start_url:location.href,scope:b.replace(/[^\/]*$/,""),display:"standalone",background_color:"#08784b",theme_color:"#08784b",lang:"fr",icons:ic};L.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:"application/manifest+json"}))}
+fetch(U("manifest.webmanifest")).then(function(r){return r.json()}).then(function(j){go((j.icons||[]).map(function(i){return Object.assign({},i,{src:U(i.src)})}))}).catch(function(){go([])});
+[["apple-mobile-web-app-capable","yes"],["apple-mobile-web-app-title","Ma tontine"]].forEach(function(x){var e=document.createElement("meta");e.name=x[0];e.content=x[1];document.head.appendChild(e)})}catch(e){}})()</script><title>SmartTontine Pro</title>
 <style>
 :root{--bg:#f4f7f4;--card:#fff;--ink:#17251d;--muted:#637168;--green:#08784b;--soft:#e5f4eb;--line:#dce6de;--red:#b42318;--amber:#a15c00}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:86px}
@@ -402,6 +405,35 @@ body:not(#_) .toast{background:var(--toast);color:var(--toastfg);border-radius:1
 body:not(#_) #reportPreview img,body:not(#_) #policyPreview img,body:not(#_) #globalReportPreview img{border-color:var(--line);border-radius:10px}
 @media(min-width:600px){body:not(#_) nav{justify-content:safe center}}
 .portal{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;padding:16px 14px 40px}.portal .wrap{max-width:560px;margin:0 auto}.portal .card{margin-bottom:12px}.vbanner{border-radius:16px;padding:18px;text-align:center;color:#fff;margin-bottom:12px}.vbanner b{display:block;font-size:1.2rem;margin-bottom:4px}.vbanner span{font-size:.92rem;opacity:.95}.vbanner.ok{background:var(--green)}.vbanner.bad{background:var(--red)}.vbanner.warn{background:var(--amber)}.vbanner.mut{background:var(--soft);color:var(--ink);border:1px solid var(--line)}body[data-theme="dark"] .vbanner{color:#06140d}
+.pt-hero{border-radius:24px;padding:16px 16px 14px;margin-bottom:12px;background:var(--green);background:linear-gradient(140deg,var(--green),color-mix(in srgb,var(--green) 55%,#000));color:#fff;box-shadow:0 10px 26px #0000002e}
+body:not(#_) .pt-hero :is(b,strong,small,p,h1,span){color:inherit}
+.pt-top{display:flex;justify-content:space-between;align-items:center;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;opacity:.9;min-height:30px}
+.pt-x{border:0;background:#ffffff2e;color:inherit;width:30px;height:30px;border-radius:50%;font-size:.85rem;line-height:1}
+.pt-id{display:flex;gap:12px;align-items:center;margin:10px 0 0}
+.pt-av{width:54px;height:54px;border-radius:17px;background:#ffffff2e;display:grid;place-items:center;font-weight:800;font-size:1.2rem;flex:none}
+.pt-id h1{font-size:1.28rem;margin:0;line-height:1.2;word-break:break-word}.pt-id p{margin:3px 0 0;font-size:.88rem;opacity:.88}
+.pt-prog{display:flex;align-items:center;gap:16px;margin-top:16px;background:#00000024;border-radius:18px;padding:14px}
+.pt-ring{position:relative;width:84px;height:84px;flex:none}.pt-ring svg{transform:rotate(-90deg);display:block}.pt-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:1.2rem}
+.pt-prog .t small{display:block;opacity:.82;font-size:.78rem}.pt-prog .t strong{display:block;font-size:1.3rem;line-height:1.25}
+.pt-date{margin:10px 2px 0;font-size:.78rem;opacity:.8;text-align:right}
+body[data-theme="dark"] .pt-hero{color:#06140d}body[data-theme="dark"] .pt-prog{background:#ffffff33}body[data-theme="dark"] .pt-x,body[data-theme="dark"] .pt-av{background:#ffffff40}
+.pt-due{display:flex;gap:12px;align-items:center;border-radius:18px;padding:14px 16px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--muted)}
+.pt-due .ic{font-size:1.6rem}.pt-due b{display:block;font-size:1.18rem}.pt-due small{color:var(--muted)}
+.pt-due.ok{border-left-color:var(--green)}.pt-due.late{border-left-color:var(--amber)}.pt-due.late b{color:var(--amber)}
+.pt-sec{margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 2px 10px #0000000d}
+.pt-sec h2{font-size:1rem;margin:0 0 12px}
+.pt-install{background:linear-gradient(135deg,var(--soft),var(--card));border-color:var(--green)}.pt-install b{display:block;font-size:1rem}.pt-install small{display:block;color:var(--muted);margin:4px 0 12px}.pt-install .btn{margin:0}
+.pt-help ol{margin:12px 0 0;padding-left:20px;font-size:.88rem;color:var(--muted)}.pt-help li{margin:4px 0}
+.pt-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.pt-tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;min-width:0}.pt-tile .ic{font-size:1.1rem}.pt-tile b{display:block;font-size:1.02rem;margin-top:4px}.pt-tile small{color:var(--muted);font-size:.76rem}.pt-tile.hl b{color:var(--green)}
+.pt-tl{list-style:none;margin:0;padding:0}.pt-tl li{display:flex;gap:12px;align-items:center;position:relative;padding-bottom:14px}.pt-tl li:last-child{padding-bottom:0}
+.pt-tl li:not(:last-child)::before{content:"";position:absolute;left:14px;top:32px;bottom:2px;width:2px;background:var(--line)}
+.pt-tl .dot{width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--green);display:grid;place-items:center;font-size:.75rem;font-weight:700;flex:none}
+.pt-tl .g{flex:1;min-width:0}.pt-tl .g b{display:block}.pt-tl .g small{color:var(--muted)}.pt-tl .amt{font-weight:700;color:var(--green);white-space:nowrap;font-size:.92rem}
+.pt-sec .dep{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:10px}.dep small{display:block;color:var(--muted)}.dep b{font-size:1.3rem;letter-spacing:.04em}.dep .btn{margin:0}
+.pt-sec .btn.full{margin:0}
+.pt-seal{display:flex;gap:8px;align-items:flex-start;font-size:.8rem;color:var(--muted);border-radius:14px;padding:10px 12px;background:var(--soft);margin-bottom:10px}
+.pt-seal.bad{background:color-mix(in srgb,var(--red) 14%,var(--card));color:var(--red)}.pt-seal.warn{background:color-mix(in srgb,var(--amber) 16%,var(--card));color:var(--amber)}
 </style></head><body>
 <header class="brand-header"><div class="brand-lockup"><img src="./icon-192.png" alt="Logo SmartTontine" class="brand-logo"><div><h1>SmartTontine</h1><p>Ensemble, gérons mieux vos tontines</p></div></div></header>
 <main id="app"></main><nav id="nav" class="hidden"></nav><div id="toast" class="toast"></div><div id="lock" class="lock hidden"><div class="card"><h2>🔒 SmartTontine</h2><p class="muted" id="lockMsg">Entrez votre code PIN</p><input id="lockPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" onkeydown="if(event.key==='Enter')tryUnlock()"><button class="btn full" onclick="tryUnlock()">Déverrouiller</button><button class="btn danger full" onclick="forgotPin()">PIN oublié ?</button></div></div>
@@ -1022,7 +1054,7 @@ function importBackup(e){let f=e.target.files[0];if(!f)return;let rd=new FileRea
 function exportCSV(){let g=active(),rows=[["Tontine","Tour","Cycle","Membre","Ordre","Montant FCFA","Date","Statut"]];g.rounds.forEach(r=>{r.payments.filter(p=>!p.void).forEach(p=>rows.push([g.name,r.n,r.cycle||g.cycle,p.memberName,p.order,p.amount,p.at,"Payé"]))});let csv=rows.map(r=>r.map(x=>'"'+String(x??"").replace(/"/g,'""')+'"').join(";")).join("\n");let a=document.createElement("a"),u=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.href=u;a.download="SmartTontine-paiements.csv";a.click();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function resetAll(){if(!confirm("Supprimer définitivement toutes les tontines et tous les historiques ?"))return;localStorage.removeItem(DBKEY);db={groups:[],active:null,audit:[],theme:"green",display:"comfortable"};undoStack=[];prevStr=JSON.stringify(db);pendingLabel=null;applyAppearance();render()}
 function installApp(){if(window.deferredPrompt){window.deferredPrompt.prompt();window.deferredPrompt=null}else toast("Sur Chrome Android : menu ⋮ puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».")}
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.deferredPrompt=e});
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.deferredPrompt=e});window.addEventListener("appinstalled",()=>{window.deferredPrompt=null;const c=document.getElementById("ptInst");if(c)c.remove()});
 /* ===== POLICY : lettre d'engagement + règlement intérieur ===== */
 let psub="letter",pkey=null;
 const PIECES=["CNIB","Passeport","Permis de conduire","Carte consulaire","Autre"];
@@ -1892,30 +1924,60 @@ function portalData(g,m){
  if(tl&&tl.length>=8)o.tl=tl;
  return o;
 }
-function portalLink(g,m){const base=siteBase();if(!base)return"";const d=portalData(g,m),seal=qrSeal(g,JSON.stringify(d));sealRegister(g,seal,"ESPACE MEMBRE","Membre : "+m.name);return base+"#m="+b64uEnc(JSON.stringify({d,s:seal}))}
+async function zipB64(str){try{if(!window.CompressionStream)return"";const u=new Uint8Array(await new Response(new Blob([new TextEncoder().encode(str)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());let s="";u.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch(e){return""}}
+async function unzipB64(t){t=String(t).replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";const b=Uint8Array.from(atob(t),c=>c.charCodeAt(0));return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()}
+async function portalLink(g,m){const base=siteBase();if(!base)return"";const d=portalData(g,m),seal=qrSeal(g,JSON.stringify(d));sealRegister(g,seal,"ESPACE MEMBRE","Membre : "+m.name);const raw=JSON.stringify({d,s:seal}),long=base+"#m="+b64uEnc(raw),z=await zipB64(raw),short=z?base+"#c="+z:"";return short&&short.length<long.length?short:long}
 function portalPage(P){
  const d=P&&P.d;if(!d||!d.m)throw new Error("lien");
- if(["green","blue","violet","orange","dark"].includes(d.th))document.body.dataset.theme=d.th;
- const gs=(db&&db.groups)||[],ok=gs.some(x=>x.sealKey&&qrSeal(x,JSON.stringify(d))===String(P.s||"").toUpperCase());
+ const THM={green:"#08784b",blue:"#1769aa",violet:"#7041a6",orange:"#b85c16",dark:"#111827"};
+ if(THM[d.th]){document.body.dataset.theme=d.th;const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=THM[d.th]}
+ const gs=(db&&db.groups)||[],mgr=gs.length>0,standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+ try{const K="st_member_last",S=JSON.parse(localStorage.getItem(K)||"null"),cur={g:d.g,m:d.m,t:d.t||0,h:location.hash};
+  if(!mgr&&standalone()&&S&&S.g===cur.g&&S.m===cur.m&&S.t>cur.t&&S.h&&S.h!==cur.h){location.hash=S.h;return}
+  if(!S||S.g!==cur.g||S.m!==cur.m||S.t<=cur.t)localStorage.setItem(K,JSON.stringify(cur))}catch(e){}
+ const ok=gs.some(x=>x.sealKey&&qrSeal(x,JSON.stringify(d))===String(P.s||"").toUpperCase()),seal=esc(String(P.s||""));
  const k=d.k||[0,0,0,0],pct=k[0]?Math.max(0,Math.min(100,Math.round(k[1]/k[0]*100))):0,age=Math.max(0,Math.floor(Date.now()/864e5)-(d.t||0)),c=d.c;
- const cur=c?(c[6]?`<p class="hint">Le tour ${c[0]} est clôturé. Le prochain tour n'est pas encore ouvert.</p>`:(c[3]>0?`<div class="stat" style="margin-top:8px"><b>${money(c[3])}</b><small>À payer pour le tour ${c[1]}/${c[2]}${c[5]?" avant le "+frDay(c[5]):""}${c[4]?" · ⚠️ en retard":""}</small></div>`:`<p class="hint">✅ Vous êtes à jour pour le tour ${c[1]}/${c[2]}.</p>`)):"";
- const pays=(d.p||[]).slice().reverse().map(x=>`<div class="row"><div class="grow"><b>Tour ${x[0]}${x[1]>1?" · cycle "+x[1]:""}</b><small>${frDay(x[3])}</small></div><span class="pill">${money(x[2])}</span></div>`).join("")||'<p class="muted">Aucun paiement enregistré.</p>';
- const more=(d.n||0)>(d.p||[]).length?`<p class="hint">${(d.p||[]).length} derniers paiements affichés sur ${d.n}. Les totaux ci-dessus sont complets.</p>`:"";
- const served=(d.o||[]).map(x=>`<div class="row"><div class="grow"><b>Tour ${x[0]}</b><small>${esc(x[1]||"—")}${x[2]?" · "+frDay(x[2]):""}</small></div></div>`).join("");
- const mgr=gs.length>0,seal=esc(String(P.s||""));
- const p=portalShell(`<div class="card"><h2>👤 ${esc(d.m)}</h2><p class="muted">Tontine « ${esc(d.g)} » · situation au ${frDay(d.t)}</p>${age>7?`<p class="hint" style="color:var(--amber)">⚠️ Cette page date de ${age} jours : demandez un lien à jour au gérant.</p>`:""}<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><b>${money(k[0])}</b><small>Total prévu</small></div><div class="stat"><b>${money(k[1])}</b><small>Déjà cotisé</small></div><div class="stat"><b>${money(k[2])}</b><small>Reste à cotiser</small></div><div class="stat"><b>${d.r?money(k[3]):"—"}</b><small>${d.r?"Montant reçu":"Pas encore bénéficiaire"}</small></div></div><div class="progress" style="margin-top:10px"><i style="width:${pct}%"></i></div><p class="hint">${pct} % de vos cotisations réglées</p>${cur}</div>
- <div class="card"><h2>🧾 Mes paiements</h2>${pays}${more}</div>${served?`<div class="card"><h2>🎁 Tours déjà servis</h2>${served}</div>`:""}
- ${d.dp||d.tl?`<div class="card"><h2>💳 Payer et prévenir</h2>${d.dp?`<p>Dépôt : <b>${esc(d.dp)}</b></p>`:""}${d.tl?`<button class="btn full" id="ptWa">📲 Prévenir le gérant sur WhatsApp</button>`:""}</div>`:""}
- <div class="vbanner ${ok?"ok":mgr?"bad":"mut"}" style="margin-top:12px"><b>${ok?"✅ Sceau vérifié":mgr?"❌ Sceau non reconnu":"🔒 Sceau "+seal}</b><span>${ok?"Données certifiées par le gérant.":mgr?"Cette page a été modifiée, ou n'a pas été émise par une tontine de cet appareil.":"Page en lecture seule générée par le gérant. Seul le gérant peut en certifier l'authenticité."}</span></div>
- <p class="hint" style="text-align:center">SmartTontine · espace membre · aucune donnée modifiable ici</p>${mgr?`<button class="btn full" id="ptClose">Ouvrir l'application</button>`:""}`);
+ const ini=(d.m.trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>Array.from(w)[0]).join("")||"?").toUpperCase();
+ const RR=36,CC=2*Math.PI*RR,off=(CC*(1-pct/100)).toFixed(1);
+ let due="";
+ if(c){
+  if(c[6])due=`<div class="pt-due"><span class="ic">🔒</span><div><b>Tour ${c[0]} clôturé</b><small>Le prochain tour n'est pas encore ouvert.</small></div></div>`;
+  else if(c[3]>0)due=`<div class="pt-due ${c[4]?"late":""}"><span class="ic">${c[4]?"⚠️":"⏳"}</span><div><b>${money(c[3])}</b><small>À payer pour le tour ${c[1]}/${c[2]}${c[5]?" avant le "+frDay(c[5]):""}${c[4]?" · en retard":""}</small></div></div>`;
+  else due=`<div class="pt-due ok"><span class="ic">✅</span><div><b>Vous êtes à jour</b><small>Tour ${c[1]}/${c[2]} réglé. Merci !</small></div></div>`;
+ }
+ const pays=(d.p||[]).slice().reverse().map(x=>`<li><span class="dot">${esc(x[0])}</span><div class="g"><b>Tour ${x[0]}${x[1]>1?" · cycle "+x[1]:""}</b><small>${frDay(x[3])}</small></div><span class="amt">${money(x[2])}</span></li>`).join("");
+ const more=(d.n||0)>(d.p||[]).length?`<p class="hint" style="margin:4px 0 0">${(d.p||[]).length} derniers paiements affichés sur ${d.n}. Les totaux sont complets.</p>`:"";
+ const served=(d.o||[]).map(x=>`<li><span class="dot">🎁</span><div class="g"><b>Tour ${x[0]}${x[1]&&x[1]===d.m?' <span class="pill">Vous</span>':""}</b><small>${esc(x[1]||"—")}${x[2]?" · "+frDay(x[2]):""}</small></div></li>`).join("");
+ const sealBox=ok?`<div class="pt-seal">✅ <span><b>Sceau vérifié</b> · données certifiées par le gérant.</span></div>`:mgr?`<div class="pt-seal bad">❌ <span><b>Sceau non reconnu</b> · cette page a été modifiée, ou n'a pas été émise par une tontine de cet appareil.</span></div>`:`<div class="pt-seal">🔒 <span>Page en lecture seule · sceau ${seal}. Seul le gérant peut en certifier l'authenticité.</span></div>`;
+ const inst=standalone()?"":`<div class="pt-sec pt-install" id="ptInst"><b>📲 Gardez cet espace sur votre téléphone</b><small>Un accès direct depuis l'écran d'accueil, comme une application. Aucun compte, aucune donnée à saisir.</small><button class="btn full" id="ptIn" type="button">Installer l'application</button><div id="ptHelp" class="pt-help hidden"></div></div>`;
+ const p=portalShell(`<div class="pt-hero"><div class="pt-top"><span>SmartTontine · Espace membre</span>${mgr?`<button class="pt-x" id="ptClose" type="button" aria-label="Fermer">✕</button>`:""}</div>
+ <div class="pt-id"><div class="pt-av">${esc(ini)}</div><div><h1>${esc(d.m)}</h1><p>Tontine « ${esc(d.g)} »</p></div></div>
+ <div class="pt-prog"><div class="pt-ring"><svg width="84" height="84" viewBox="0 0 84 84"><circle cx="42" cy="42" r="${RR}" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="8"/><circle cx="42" cy="42" r="${RR}" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-dasharray="${CC.toFixed(1)}" stroke-dashoffset="${off}"/></svg><b>${pct}%</b></div><div class="t"><small>Cotisations réglées</small><strong>${money(k[1])}</strong><small>sur ${money(k[0])}</small></div></div>
+ <p class="pt-date">Situation au ${frDay(d.t)}</p></div>
+ ${age>7?`<div class="pt-seal warn">⚠️ <span>Cette page date de ${age} jours : demandez un lien à jour au gérant.</span></div>`:""}
+ ${due}${inst}
+ <div class="pt-tiles"><div class="pt-tile"><span class="ic">🎯</span><b>${money(k[0])}</b><small>Total prévu</small></div><div class="pt-tile hl"><span class="ic">💰</span><b>${money(k[1])}</b><small>Déjà cotisé</small></div><div class="pt-tile"><span class="ic">⏳</span><b>${money(k[2])}</b><small>Reste à cotiser</small></div><div class="pt-tile"><span class="ic">🎁</span><b>${d.r?money(k[3]):"—"}</b><small>${d.r?"Montant reçu":"Pas encore bénéficiaire"}</small></div></div>
+ <div class="pt-sec"><h2>🧾 Mes paiements</h2>${pays?`<ul class="pt-tl">${pays}</ul>`:'<p class="muted" style="margin:0">Aucun paiement enregistré.</p>'}${more}</div>
+ ${served?`<div class="pt-sec"><h2>🎁 Tours déjà servis</h2><ul class="pt-tl">${served}</ul></div>`:""}
+ ${d.dp||d.tl?`<div class="pt-sec"><h2>💳 Payer et prévenir</h2>${d.dp?`<div class="dep"><div><small>Dépôt</small><b>${esc(d.dp)}</b></div><button class="btn secondary" id="ptCp" type="button">Copier</button></div>`:""}${d.tl?`<button class="btn full" id="ptWa" type="button">📲 Prévenir le gérant sur WhatsApp</button>`:""}</div>`:""}
+ ${sealBox}
+ <p class="hint" style="text-align:center">SmartTontine · espace membre · lecture seule</p>`);
  const w=p.querySelector("#ptWa");if(w)w.onclick=()=>{const u="https://wa.me/"+d.tl+"?text="+encodeURIComponent("Bonjour, j'ai payé ma cotisation"+(c?" du tour "+c[0]:"")+" (tontine « "+d.g+" »).");const win=window.open(u,"_blank");if(!win)location.href=u};
+ const cp=p.querySelector("#ptCp");if(cp)cp.onclick=()=>{copyText(d.dp);toast("Numéro copié.")};
  const cl=p.querySelector("#ptClose");if(cl)cl.onclick=closePortal;
+ const bi=p.querySelector("#ptIn");if(bi)bi.onclick=async()=>{
+  const e=window.deferredPrompt;
+  if(e){window.deferredPrompt=null;try{e.prompt();const r=await e.userChoice;if(r&&r.outcome==="accepted")toast("Installation en cours…")}catch(x){}return}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),h=p.querySelector("#ptHelp");
+  h.innerHTML=ios?`<ol><li>Ouvrez cette page dans <b>Safari</b>.</li><li>Touchez <b>Partager</b> (le carré avec une flèche).</li><li>Choisissez <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b>.</li></ol>`:`<ol><li>Ouvrez cette page dans <b>Chrome</b>.</li><li>Touchez le menu <b>⋮</b> en haut à droite.</li><li>Choisissez <b>Installer l'application</b> (ou « Ajouter à l'écran d'accueil »).</li></ol>`;
+  h.classList.toggle("hidden");
+ };
 }
 function portalCard(g){const base=siteBase();
- return `<div class="card"><h2>🔗 Espaces membres</h2><p class="muted">Chaque membre consulte sa situation, ses paiements et le tour en cours depuis un lien ou un QR, sans installer l'appli ni créer de compte. Lecture seule.</p>${base?"":`<p class="hint" style="color:var(--amber)">⚠️ Adresse publique inconnue (site ouvert en local). Renseignez-la dans Réglages › Liens et vérification.</p>`}${g.members.map(m=>`<div class="row"><div class="grow"><b>${esc(m.name)}</b><small>${m.phone?esc(m.phone):"Pas de numéro"}</small></div><button class="btn secondary" onclick="portalShare('${m.id}')">🔗 Lien / QR</button></div>`).join("")}<p class="hint">Un lien est une photo de la situation à la date d'envoi : il ne se met pas à jour tout seul. Renvoyez-en un nouveau après chaque tour.</p></div>`}
-function portalShare(mid){
+ return `<div class="card"><h2>🔗 Espaces membres</h2><p class="muted">Chaque membre consulte sa situation, ses paiements et le tour en cours depuis un lien ou un QR, sans créer de compte, et peut l'installer sur son téléphone. Lecture seule.</p>${base?"":`<p class="hint" style="color:var(--amber)">⚠️ Adresse publique inconnue (site ouvert en local). Renseignez-la dans Réglages › Liens et vérification.</p>`}${g.members.map(m=>`<div class="row"><div class="grow"><b>${esc(m.name)}</b><small>${m.phone?esc(m.phone):"Pas de numéro"}</small></div><button class="btn secondary" onclick="portalShare('${m.id}')">🔗 Lien / QR</button></div>`).join("")}<p class="hint">Un lien est une photo de la situation à la date d'envoi : il ne se met pas à jour tout seul. Renvoyez-en un nouveau après chaque tour.</p></div>`}
+async function portalShare(mid){
  const g=active(),m=g&&g.members.find(x=>x.id===mid);if(!m)return;
- const url=portalLink(g,m);if(!url)return toast("Renseignez l'adresse publique du site dans Réglages (le site doit être en ligne).");
+ const url=await portalLink(g,m);if(!url)return toast("Renseignez l'adresse publique du site dans Réglages (le site doit être en ligne).");
  const msg=`Bonjour ${m.name}, voici votre espace membre de la tontine « ${g.name} » : votre situation, vos paiements et le tour en cours.\n${url}\n(Page en lecture seule, à jour au ${new Date().toLocaleDateString("fr-FR")}.)`;
  const box=document.createElement("div");box.className="mdl";
  box.innerHTML=`<div class="card"><h2>🔗 Espace membre · ${esc(m.name)}</h2><p class="hint">Lecture seule, sans mot de passe. Le lien contient la situation de ${esc(m.name)} à ce jour.</p><canvas id="pqr" style="display:block;margin:8px auto;max-width:100%;border-radius:10px"></canvas><p class="hint" id="pqrNote" style="text-align:center"></p><button class="btn full" id="pWa" type="button">📲 Envoyer sur WhatsApp</button><button class="btn secondary full" id="pCopy" type="button">📋 Copier le lien</button><button class="btn secondary full" id="pShare" type="button">📤 Partager…</button><button class="btn secondary full" id="pClose" type="button">Fermer</button></div>`;
@@ -1927,9 +1989,10 @@ function portalShare(mid){
  box.querySelector("#pShare").onclick=async()=>{if(navigator.share){try{await navigator.share({title:"Espace membre · "+g.name,text:msg});return}catch(e){if(e&&e.name==="AbortError")return}}copyText(msg);toast("Message copié.")};
  box.querySelector("#pWa").onclick=()=>{const ph=normalizedWhatsApp(m.phone),u="https://wa.me/"+(ph.length>=8?ph:"")+"?text="+encodeURIComponent(msg);const win=window.open(u,"_blank");if(!win)location.href=u;log("Espace membre","Lien envoyé à "+m.name);persist()};
 }
+function portalBad(){portalShell(`<div class="vbanner bad"><b>❌ Lien illisible</b><span>Ce lien est incomplet ou abîmé. Demandez-en un nouveau au gérant.</span></div>`)}
 function routeHash(){
  const h=location.hash||"",old=document.getElementById("portal");if(old)old.remove();let m;
- try{if((m=h.match(/^#v=([A-Za-z0-9_-]+)/)))verifyPage(b64uDec(m[1]));else if((m=h.match(/^#m=([A-Za-z0-9_-]+)/)))portalPage(JSON.parse(b64uDec(m[1])))}catch(e){portalShell(`<div class="vbanner bad"><b>❌ Lien illisible</b><span>Ce lien est incomplet ou abîmé. Demandez-en un nouveau au gérant.</span></div>`)}
+ try{if((m=h.match(/^#v=([A-Za-z0-9_-]+)/)))verifyPage(b64uDec(m[1]));else if((m=h.match(/^#m=([A-Za-z0-9_-]+)/)))portalPage(JSON.parse(b64uDec(m[1])));else if((m=h.match(/^#c=([A-Za-z0-9_-]+)/)))unzipB64(m[1]).then(t=>{if(location.hash===h)portalPage(JSON.parse(t))}).catch(()=>{if(location.hash===h)portalBad()})}catch(e){portalBad()}
 }
 /* ===== Prévisions ===== */
 function tourGap(g){if(g.freq==="weekly")return 7;if(g.freq==="monthly")return 0;const st=g.rounds.map(r=>Date.parse(r.started)).filter(t=>t).sort((a,b)=>a-b),df=[];for(let i=1;i<st.length;i++)df.push((st[i]-st[i-1])/864e5);df.sort((a,b)=>a-b);return Math.max(7,Math.round(df.length?df[Math.floor(df.length/2)]:30))}
