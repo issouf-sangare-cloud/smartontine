@@ -1731,7 +1731,7 @@ function undoLast(){
 /* ===== SmartTontine GitHub Sync : stockage chiffré dans le dépôt actuel ===== */
 const GH_CFG_KEY="smarttontine_github_config_v1",GH_TOKEN_KEY="smarttontine_github_token_session",GH_PASS_KEY="smarttontine_github_pass_session",GH_SHA_KEY="smarttontine_github_sha_session",GH_DIRTY_KEY="smarttontine_github_dirty_v1";
 let ghConfig=githubLoad(GH_CFG_KEY,{owner:"issouf-sangare-cloud",repo:"smartontine",branch:"main",path:"data/smarttontine.enc.json"});
-let ghBusy=false,ghSuppressDirty=false,ghTimer=null;
+let ghBusy=false,ghAgain=false,ghSuppressDirty=false,ghTimer=null;
 function githubLoad(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
 function githubToken(){try{return sessionStorage.getItem(GH_TOKEN_KEY)||""}catch(e){return""}}
 function githubPass(){try{return sessionStorage.getItem(GH_PASS_KEY)||""}catch(e){return""}}
@@ -1787,11 +1787,11 @@ async function githubReadRemote(){
 function githubPayload(){const copy=JSON.parse(JSON.stringify(db||{}));delete copy.pin;delete copy.lastBackup;return copy}
 async function githubWriteRemote(expectedSha){
  if(!githubToken()||!githubPass())throw Error("Connectez cet appareil et saisissez la phrase secrète.");
- const encrypted=await encryptBackup(JSON.stringify(githubPayload()),githubPass());const current=await githubReadMeta();
+ const snap=JSON.stringify(githubPayload());const encrypted=await encryptBackup(snap,githubPass());const current=await githubReadMeta();
  if((current?.sha||"")!==(expectedSha||""))throw Error("Conflit détecté : le fichier GitHub a été modifié sur un autre appareil. Récupérez la version distante avant de republier.");
  const endpoint="/repos/"+encodeURIComponent(ghConfig.owner)+"/"+encodeURIComponent(ghConfig.repo)+"/contents/"+ghConfig.path.split("/").map(encodeURIComponent).join("/");
  const body={message:"SmartTontine : synchronisation chiffrée",content:githubBase64Encode(encrypted),branch:ghConfig.branch};if(current?.sha)body.sha=current.sha;
- const saved=await githubApi("PUT",endpoint,body);sessionStorage.setItem(GH_SHA_KEY,saved.content.sha);localStorage.removeItem(GH_DIRTY_KEY);githubStatus("Synchronisé — sauvegarde GitHub confirmée","ok");return true;
+ const saved=await githubApi("PUT",endpoint,body);sessionStorage.setItem(GH_SHA_KEY,saved.content.sha);if(JSON.stringify(githubPayload())===snap)localStorage.removeItem(GH_DIRTY_KEY);else githubMarkDirty();githubStatus("Synchronisé — sauvegarde GitHub confirmée","ok");return true;
 }
 function githubMarkDirty(){if(ghSuppressDirty)return;localStorage.setItem(GH_DIRTY_KEY,"1");if(githubToken()&&githubPass()&&navigator.onLine){clearTimeout(ghTimer);ghTimer=setTimeout(()=>githubSyncNow(false),1000)}}
 async function githubConnect(){
@@ -1809,7 +1809,7 @@ function githubApplyPayload(payload){
  init();applyAppearance();ghSuppressDirty=true;try{const cur=JSON.stringify(db);localStorage.setItem(DBKEY,cur);prevStr=cur;localStorage.removeItem(GH_DIRTY_KEY)}finally{ghSuppressDirty=false}
 }
 async function githubSyncNow(manual=false){
- if(ghBusy)return;if(!githubToken()||!githubPass()){if(manual)toast("Connectez cet appareil dans Réglages.");return}if(!navigator.onLine){githubStatus("Hors connexion — modifications conservées localement.");return}
+ if(ghBusy){ghAgain=true;return}if(!githubToken()||!githubPass()){if(manual)toast("Connectez cet appareil dans Réglages.");return}if(!navigator.onLine){githubStatus("Hors connexion — modifications conservées localement.");return}
  ghBusy=true;try{
   githubStatus("Vérification de la version GitHub…");const remote=await githubReadRemote(),baseline=githubSha(),dirty=githubDirty();
   if(!remote){await githubWriteRemote("");if(manual)toast("Première sauvegarde chiffrée créée sur GitHub.");return}
@@ -1818,7 +1818,7 @@ async function githubSyncNow(manual=false){
   if(dirty){if(remote.sha!==baseline){githubStatus("Conflit : GitHub a changé depuis la dernière synchronisation. Aucune donnée écrasée.","err");if(manual)toast("Conflit détecté. Exportez une sauvegarde, puis récupérez ou comparez les données.");return}
    await githubWriteRemote(baseline);if(manual)toast("Modifications enregistrées sur GitHub.");return}
   if(remote.sha!==baseline){githubApplyPayload(remote.payload);sessionStorage.setItem(GH_SHA_KEY,remote.sha);githubStatus("Mise à jour récupérée depuis GitHub","ok");render()}else githubStatus("Tout est synchronisé avec GitHub","ok");
- }catch(e){githubStatus(e.message,"err");if(manual)toast("Synchronisation GitHub : "+e.message)}finally{ghBusy=false}
+ }catch(e){githubStatus(e.message,"err");if(manual)toast("Synchronisation GitHub : "+e.message)}finally{ghBusy=false;if(ghAgain){ghAgain=false;clearTimeout(ghTimer);ghTimer=setTimeout(()=>githubSyncNow(false),500)}}
 }
 async function githubPull(manual=false){
  try{if(!navigator.onLine)throw Error("Pas de connexion Internet.");if(!githubToken()||!githubPass())throw Error("Connectez cet appareil.");const remote=await githubReadRemote();if(!remote)throw Error("Aucune sauvegarde GitHub à récupérer.");
@@ -1834,6 +1834,7 @@ async function githubPublishLocal(){
 }
 function githubDisconnect(){sessionStorage.removeItem(GH_TOKEN_KEY);sessionStorage.removeItem(GH_PASS_KEY);sessionStorage.removeItem(GH_SHA_KEY);githubStatus("Appareil déconnecté. Les données locales restent disponibles.");toast("Session GitHub supprimée de cet onglet.")}
 window.addEventListener("online",()=>githubSyncNow(false));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)githubSyncNow(false)});
 setInterval(()=>{if(githubToken()&&githubPass())githubSyncNow(false)},30000);
 
 /* Nettoyage des anciennes clés Supabase : la synchronisation utilise désormais GitHub. */
@@ -1893,8 +1894,9 @@ async function portalLink(g,m){
  const base=siteBase();if(!base)return"";
  // Les relevés utilisent désormais un encodage Base64URL autonome :
  // pas de dépendance à CompressionStream/DecompressionStream selon le navigateur.
- const snapshot=JSON.stringify(portalData(g,m));
- return base+"#m="+b64uEnc(snapshot);
+ const d=portalData(g,m),body=JSON.stringify(d);
+ // Enveloppe {d, s} attendue par portalPage : d = données, s = sceau du gérant
+ return base+"#m="+b64uEnc(JSON.stringify({d:d,s:qrSeal(g,body)}));
 }
 async function setupMemberPortal(m){
  let pin=prompt("Définissez un code secret à 4 chiffres pour "+m.name+". Communiquez-le séparément du lien.");
@@ -1913,7 +1915,7 @@ async function portalBulkOpen(){
 }
 
 function portalPage(P){
- const d=P&&P.d;if(!d||!d.m)throw new Error("lien");
+ if(P&&!P.d&&P.m&&P.v)P={d:P,s:""};const d=P&&P.d;if(!d||!d.m)throw new Error("lien");
  const THM={green:"#08784b",blue:"#1769aa",violet:"#7041a6",orange:"#b85c16",dark:"#111827"};
  if(THM[d.th]){document.body.dataset.theme=d.th;const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=THM[d.th]}
  const gs=(db&&db.groups)||[],mgr=gs.length>0,standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
