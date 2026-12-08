@@ -680,11 +680,11 @@ function receiptCanvas(p){
  const impB=(g.imported||[]).filter(i=>i.beneficiary===m.id&&cycle===1).map(i=>i.n),beneficiaryStatus=benefitRounds.length||impB.length?`Déjà bénéficié · Tour${benefitRounds.length+impB.length>1?"s":""} ${[...impB,...benefitRounds.map(x=>x.n)].join(", ")}`:m.received?"Déjà bénéficié · tour non enregistré":"Non bénéficié";
  const ex=p.extra||0,history=g.rounds.filter(rr=>rr.id!==r.id).flatMap(rr=>rr.payments.filter(pp=>pp.memberId===m.id).map(pp=>({round:rr.n,cycle:rr.cycle||1,amount:pp.amount,extra:pp.extra||0,advance:!!pp.advance,at:pp.at})));
  const fig=cycleFigures(g,cycle,p.memberId,Number(p.order)||0),cyclePaidBefore=fig.paid,cycleRemaining=fig.remaining,pos=Math.min(cyclePos(g,r),fig.total);
- const lines=[["Membre",m.name],["Référence",`C${cycle}-T${r.n}-${String(p.order).padStart(3,"0")}`],["Tour / Cycle",`${r.n} / ${cycle}`],["Statut bénéficiaire",beneficiaryStatus],["Date et heure",dateFR(p.at)],["Moyen / lieu de dépôt",g.deposit||"Non précisé"],["Montant déjà cotisé",money(cyclePaidBefore)],["Montant restant à cotiser",money(cycleRemaining)]];if((m.credit||0)>0)lines.push(["Total des avances",money(m.credit)]);
+ const lines=[["Membre",m.name],["Référence",`C${cycle}-T${r.n}-${String(p.order).padStart(3,"0")}`],["Date et heure",dateFR(p.at)],...(g.deposit?[["Moyen / lieu de dépôt",g.deposit]]:[]),["Déjà cotisé (cycle)",money(cyclePaidBefore)],["Reste à cotiser",money(cycleRemaining)]];if((m.credit||0)>0)lines.push(["Total des avances",money(m.credit)]);
  if(ex>0)lines.push(["Cotisation du tour",money(p.amount)],["Avance (report)",money(ex)]);if(p.advance)lines.push(["Origine","Avance du tour précédent"]);
  const refR=`C${cycle}-T${r.n}-${String(p.order).padStart(3,"0")}`,qm=qrMatrix(qrDoc(g,"REÇU DE COTISATION",[["Réf.",refR],["Membre",m.name],["Montant",money(p.amount+ex)],["Tour/Cycle",r.n+"/"+cycle],["Date",dateFR(p.at)]]));
  const F="Arial, Helvetica, sans-serif",acc=docAccent(),dk=hexMix(acc,"#000000",.42),ln=hexMix(acc,"#ffffff",.78),soft=hexMix(acc,"#ffffff",.9),bg=hexMix(acc,"#ffffff",.93),INK="#17201b",MUT="#66736b";
- const RH=60,qs=qm?qrSize(qm,QRS):0,top=188,cardH=472+lines.length*RH+(qm?qs+78:0),H=Math.max(900,top+cardH+96);
+ const RH=56,QRR=190,qs=qm?qrSize(qm,QRR):0,top=188,cardH=222+lines.length*RH+22+(qm?qs+32+26:12),H=Math.max(760,top+cardH+90);
  const c=document.createElement("canvas");c.width=1000;c.height=H;const x=c.getContext("2d");
  x.fillStyle=bg;x.fillRect(0,0,1000,H);
  fancyBand(x,1000,215,acc);docBrand(x,55,54);
@@ -699,17 +699,11 @@ function receiptCanvas(p){
  let y=top+222;
  lines.forEach(([k,v],i)=>{
   x.fillStyle=MUT;x.font=`bold 16px ${F}`;docSp(x,"1px");x.textAlign="left";x.fillText(String(k).toUpperCase(),85,y+36);docSp(x,"0px");
-  const warn=k==="Montant restant à cotiser";docFit(x,String(v),24,"bold",470,16,F);x.fillStyle=warn?(cycleRemaining>0?"#b7791f":acc):INK;x.textAlign="right";x.fillText(String(v),915,y+37);x.textAlign="left";
+  const warn=k==="Reste à cotiser";docFit(x,String(v),24,"bold",470,16,F);x.fillStyle=warn?(cycleRemaining>0?"#b7791f":acc):INK;x.textAlign="right";x.fillText(String(v),915,y+37);x.textAlign="left";
   if(i<lines.length-1){x.strokeStyle=hexMix(acc,"#ffffff",.88);x.lineWidth=1.5;x.beginPath();x.moveTo(85,y+RH-2);x.lineTo(915,y+RH-2);x.stroke()}
   y+=RH});
- y+=18;x.fillStyle=MUT;x.font=`bold 16px ${F}`;docSp(x,"1px");x.fillText("PROGRESSION DU CYCLE",85,y+16);docSp(x,"0px");
- x.fillStyle=acc;x.font=`bold 18px ${F}`;x.textAlign="right";x.fillText(`TOUR ${pos}/${fig.total} · ${Math.round(fig.pct*100)} %`,915,y+16);x.textAlign="left";
- x.fillStyle=hexMix(acc,"#ffffff",.86);rrSel(x,85,y+34,830,22,11,11,11,11);x.fill();
- if(fig.pct>0){const gp=x.createLinearGradient(85,0,915,0);gp.addColorStop(0,hexMix(acc,"#ffffff",.25));gp.addColorStop(1,dk);x.fillStyle=gp;rrSel(x,85,y+34,Math.max(22,830*Math.min(1,fig.pct)),22,11,11,11,11);x.fill()}
- y+=96;
- x.fillStyle=acc;x.beginPath();x.arc(113,y+24,25,0,7);x.fill();x.strokeStyle="#fff";x.lineWidth=5;x.lineCap="round";x.lineJoin="round";x.beginPath();x.moveTo(101,y+25);x.lineTo(109,y+33);x.lineTo(125,y+15);x.stroke();x.lineCap="butt";x.lineJoin="miter";
- x.fillStyle=dk;x.font=`bold 25px ${F}`;x.fillText("Paiement enregistré dans SmartTontine",155,y+22);x.fillStyle=MUT;x.font=`20px ${F}`;x.fillText("Conservez ce reçu comme preuve de paiement.",155,y+54);y+=112;
- if(qm){const ph=qs+44;x.fillStyle=soft;rrSel(x,75,y,850,ph,18,18,18,18);x.fill();x.strokeStyle=ln;x.lineWidth=1.5;rrSel(x,75,y,850,ph,18,18,18,18);x.stroke();const tot=drawQR(x,qm,97,y+22,QRS);qrCaption(x,97+tot+30,y+62,925-24-(97+tot+30),acc,F)}
+ y+=14;
+ if(qm){const ph=qs+32;x.fillStyle=soft;rrSel(x,75,y,850,ph,16,16,16,16);x.fill();x.strokeStyle=ln;x.lineWidth=1.5;rrSel(x,75,y,850,ph,16,16,16,16);x.stroke();const tot=drawQR(x,qm,95,y+16,QRR);qrCaption(x,95+tot+24,y+ph/2-20,925-20-(95+tot+24),acc,F,"VÉRIFICATION","Scannez pour vérifier l'authenticité de ce reçu.")}
  x.fillStyle=MUT;x.font=`bold 16px ${F}`;docSp(x,"2px");x.textAlign="center";x.fillText("SMARTTONTINE · DOCUMENT DE SUIVI FINANCIER",500,H-38);docSp(x,"0px");x.textAlign="left";
  const gb=x.createLinearGradient(0,0,1000,0);gb.addColorStop(0,"#f5c451");gb.addColorStop(1,"#e8a838");x.fillStyle=gb;x.fillRect(0,H-8,1000,8);
  return c;
@@ -1251,18 +1245,16 @@ async function renderDoc(title,subtitle,blocks,qr,qr2){
  const wrap=(x,text,font,maxW)=>{x.font=font;const out=[];String(text??"").split("\n").forEach(par=>{const words=par.split(/\s+/).filter(Boolean);let line="";if(!words.length){out.push("");return}words.forEach(w=>{const t=line?line+" "+w:w;if(x.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t});out.push(line)});return out};
  const tone=t=>t==="bad"?"#c0392b":t==="warn"?"#b7791f":t==="mut"?"#8a948e":acc;
  const run=(x,draw)=>{
-  const sub=wrap(x,subtitle,`24px ${F}`,CW-30),band=132+sub.length*34+30;
+  const sub=wrap(x,subtitle,`22px ${F}`,CW-30),band=104+sub.length*30+26;
   if(draw){
-   fancyBand(x,W,band,acc);docBrand(x,M,52);
-   const dt=new Date().toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"});x.font=`bold 17px ${F}`;const tw=x.measureText(dt).width+34;x.fillStyle="rgba(255,255,255,.16)";rrSel(x,W-M-tw,34,tw,36,18,18,18,18);x.fill();x.fillStyle="#fff";x.textAlign="center";x.fillText(dt,W-M-tw/2,58);x.textAlign="left";
-   x.fillStyle="#fff";docFit(x,title,44,"bold",CW,26,F);x.fillText(title,M,118);
-   x.fillStyle="rgba(255,255,255,.84)";x.font=`24px ${F}`;sub.forEach((l,i)=>x.fillText(l,M,160+i*34))}
-  let y=band+30,kvi=0;
+   fancyBand(x,W,band,acc);docBrand(x,M,44);x.fillStyle="#fff";docFit(x,title,40,"bold",CW,24,F);x.fillText(title,M,98);
+    x.fillStyle="rgba(255,255,255,.86)";x.font=`22px ${F}`;sub.forEach((l,i)=>x.fillText(l,M,134+i*30))}
+  let y=band+24,kvi=0;
   for(let bi=0;bi<blocks.length;bi++){const b=blocks[bi];if(b.t!=="kv")kvi=0;
    if(b.t==="h"){y+=22;const L=wrap(x,b.text,`bold 26px ${F}`,CW-20);if(draw){x.fillStyle=acc;rrSel(x,M,y+2,6,L.length*34-8,3,3,3,3);x.fill();x.fillStyle=dk;x.font=`bold 26px ${F}`;L.forEach((l,i)=>x.fillText(l,M+20,y+i*34+24));if(L.length===1){const tw=x.measureText(L[0]).width;x.strokeStyle=ln;x.lineWidth=2;x.beginPath();x.moveTo(M+20+tw+18,y+16);x.lineTo(W-M,y+16);x.stroke()}}y+=L.length*34+16}
    else if(b.t==="p"){const ind=b.ind||0,num=ind&&/^\d+\.\s/.test(b.text||""),ti=num?ind+30:ind,txt=num?String(b.text).replace(/^\d+\.\s/,""):b.text,L=wrap(x,txt,`23px ${F}`,CW-ti),hh=Math.max(L.length*34+12,num?46:0);if(draw){if(num){x.fillStyle=soft;x.beginPath();x.arc(M+ind-6,y+17,17,0,7);x.fill();x.fillStyle=dk;x.font=`bold 18px ${F}`;x.textAlign="center";x.fillText(String(b.text).match(/^\d+/)[0],M+ind-6,y+23);x.textAlign="left"}x.fillStyle="#26332c";x.font=`23px ${F}`;L.forEach((l,i)=>x.fillText(l,M+ti,y+i*34+24))}y+=hh}
    else if(b.t==="kv"){const first=!(blocks[bi-1]&&blocks[bi-1].t==="kv"),last=!(blocks[bi+1]&&blocks[bi+1].t==="kv"),L=wrap(x,b.v||"—",`bold 23px ${F}`,CW-350),hh=Math.max(1,L.length)*32+24,r1=first?14:0,r2=last?14:0;if(draw){x.fillStyle=kvi%2?"#fff":soft;rrSel(x,M,y,CW,hh,r1,r1,r2,r2);x.fill();x.strokeStyle=ln;x.lineWidth=1.5;rrSel(x,M,y,CW,hh,r1,r1,r2,r2);x.stroke();x.fillStyle=MUT;x.font=`bold 16px ${F}`;docSp(x,"1px");x.fillText(String(b.k).toUpperCase(),M+22,y+35);docSp(x,"0px");x.fillStyle=INK;x.font=`bold 23px ${F}`;L.forEach((l,i)=>x.fillText(l,M+330,y+36+i*32))}y+=hh;kvi++;if(last)y+=14}
-   else if(b.t==="stats"){const it=b.items,n=it.length,cols=n===1?1:(n===2||n===4)?2:3,gap=16,tw=(CW-gap*(cols-1))/cols,th=b.h||116,rows=Math.ceil(n/cols);
+   else if(b.t==="stats"){const it=b.items,n=it.length,cols=n===1?1:(n===2||n===4)?2:3,gap=16,tw=(CW-gap*(cols-1))/cols,th=b.h||100,rows=Math.ceil(n/cols);
     if(draw)it.forEach((s,i)=>{const cx=M+(i%cols)*(tw+gap),cy=y+Math.floor(i/cols)*(th+gap),tc=tone(s.tone);
      x.save();x.shadowColor="rgba(20,30,25,.12)";x.shadowBlur=16;x.shadowOffsetY=4;x.fillStyle="#fff";rrSel(x,cx,cy,tw,th,16,16,16,16);x.fill();x.restore();
      x.strokeStyle=ln;x.lineWidth=1.5;rrSel(x,cx,cy,tw,th,16,16,16,16);x.stroke();
@@ -1272,29 +1264,28 @@ async function renderDoc(title,subtitle,blocks,qr,qr2){
      if(s.sub){x.fillStyle=MUT;x.font=`15px ${F}`;x.fillText(docEll(x,s.sub,tw-40),cx+20,cy+th-12)}});
     y+=rows*(th+gap)-gap+20}
    else if(b.t==="progress"){if(draw){const pc=Math.max(0,Math.min(1,b.pct||0));x.fillStyle=MUT;x.font=`bold 15px ${F}`;docSp(x,"1px");x.fillText(String(b.label||"").toUpperCase(),M,y+16);docSp(x,"0px");x.fillStyle=acc;x.font=`bold 19px ${F}`;x.textAlign="right";x.fillText(b.right||Math.round(pc*100)+" %",W-M,y+17);x.textAlign="left";x.fillStyle=hexMix(acc,"#ffffff",.86);rrSel(x,M,y+30,CW,22,11,11,11,11);x.fill();if(pc>0){const gp=x.createLinearGradient(M,0,W-M,0);gp.addColorStop(0,hexMix(acc,"#ffffff",.25));gp.addColorStop(1,dk);x.fillStyle=gp;rrSel(x,M,y+30,Math.max(22,CW*pc),22,11,11,11,11);x.fill()}}y+=76}
-   else if(b.t==="table"){const cols=b.cols,wd=cols.map(c=>c.w*CW),rh=b.rh||50,hh=46,rows=b.rows&&b.rows.length?b.rows:[[{v:"Aucune donnée",c:MUT}]],tot=b.total,nR=rows.length+(tot?1:0),th=hh+nR*rh;
+   else if(b.t==="table"){const cols=b.cols,wd=cols.map(c=>c.w*CW),rh=b.rh||44,hh=42,rows=b.rows&&b.rows.length?b.rows:[[{v:"Aucune donnée",c:MUT}]],tot=b.total,nR=rows.length+(tot?1:0),th=hh+nR*rh;
     if(draw){
      const cell=(c,i,cx,ry,val,bold)=>{const o=(val&&typeof val==="object")?val:{v:val},txt=String(o.v??"—"),al=c.al||"l",maxW=wd[i]-32;
       if(o.pill){x.font=`bold 15px ${F}`;const pw=Math.min(wd[i]-16,x.measureText(txt).width+28),ph=30,px0=al==="r"?cx+wd[i]-16-pw:al==="c"?cx+(wd[i]-pw)/2:cx+16,pc=tone(o.pill);x.fillStyle=hexMix(pc,"#ffffff",.86);rrSel(x,px0,ry+(rh-ph)/2,pw,ph,15,15,15,15);x.fill();x.fillStyle=pc;x.textAlign="center";x.fillText(docEll(x,txt,pw-16),px0+pw/2,ry+rh/2+5);x.textAlign="left";return}
       x.font=`${(o.b||c.b||bold)?"bold ":""}21px ${F}`;x.fillStyle=o.c||(c.mut?MUT:INK);x.textAlign=al==="r"?"right":al==="c"?"center":"left";const tx=al==="r"?cx+wd[i]-16:al==="c"?cx+wd[i]/2:cx+16;x.fillText(docEll(x,txt,maxW),tx,ry+rh/2+7);x.textAlign="left"};
      rrSel(x,M,y,CW,hh,14,14,0,0);x.fillStyle=dk;x.fill();
-     let cx=M;cols.forEach((c,i)=>{x.fillStyle="#fff";x.font=`bold 15px ${F}`;docSp(x,"1px");x.textAlign=c.al==="r"?"right":c.al==="c"?"center":"left";x.fillText(docEll(x,String(c.h).toUpperCase(),wd[i]-32),c.al==="r"?cx+wd[i]-16:c.al==="c"?cx+wd[i]/2:cx+16,y+29);cx+=wd[i]});docSp(x,"0px");x.textAlign="left";
+     let cx=M;cols.forEach((c,i)=>{x.fillStyle="#fff";x.font=`bold 15px ${F}`;docSp(x,"1px");x.textAlign=c.al==="r"?"right":c.al==="c"?"center":"left";x.fillText(docEll(x,String(c.h).toUpperCase(),wd[i]-32),c.al==="r"?cx+wd[i]-16:c.al==="c"?cx+wd[i]/2:cx+16,y+27);cx+=wd[i]});docSp(x,"0px");x.textAlign="left";
      rows.forEach((r,ri)=>{const ry=y+hh+ri*rh,lastR=ri===rows.length-1&&!tot;x.fillStyle=ri%2?"#fff":soft;rrSel(x,M,ry,CW,rh,0,0,lastR?14:0,lastR?14:0);x.fill();let c2=M;cols.forEach((c,i)=>{cell(c,i,c2,ry,r[i],false);c2+=wd[i]})});
      if(tot){const ry=y+hh+rows.length*rh;x.fillStyle=hexMix(acc,"#ffffff",.8);rrSel(x,M,ry,CW,rh,0,0,14,14);x.fill();x.strokeStyle=acc;x.lineWidth=2;x.beginPath();x.moveTo(M,ry);x.lineTo(W-M,ry);x.stroke();let c2=M;cols.forEach((c,i)=>{cell(c,i,c2,ry,tot[i],true);c2+=wd[i]})}
      x.strokeStyle=ln;x.lineWidth=1.5;rrSel(x,M,y,CW,th,14,14,14,14);x.stroke()}
     y+=th+22}
    else if(b.t==="note"){const L=wrap(x,b.text,`19px ${F}`,CW-52),hh=L.length*28+30;if(draw){x.fillStyle=soft;rrSel(x,M,y,CW,hh,12,12,12,12);x.fill();x.fillStyle=acc;rrSel(x,M,y,6,hh,3,0,0,3);x.fill();x.fillStyle="#4f5f56";x.font=`19px ${F}`;L.forEach((l,i)=>x.fillText(l,M+28,y+30+i*28))}y+=hh+16}
-   else if(b.t==="hero"){const hh=196;if(draw){const gr=x.createLinearGradient(M,y,W-M,y+hh);gr.addColorStop(0,acc);gr.addColorStop(1,dk);x.save();x.shadowColor="rgba(20,30,25,.22)";x.shadowBlur=22;x.shadowOffsetY=8;x.fillStyle=gr;rrSel(x,M,y,CW,hh,26,26,26,26);x.fill();x.restore();x.save();rrSel(x,M,y,CW,hh,26,26,26,26);x.clip();x.fillStyle="rgba(255,255,255,0.09)";[[W-M-50,y+30,100],[W-M-200,y+185,66],[M+20,y+190,48]].forEach(c=>{x.beginPath();x.arc(c[0],c[1],c[2],0,7);x.fill()});x.restore();
-     const cx=W-M-105,cy=y+hh/2,cg=x.createRadialGradient(cx-14,cy-16,4,cx,cy,60);cg.addColorStop(0,"#ffeaa6");cg.addColorStop(1,"#e0a21c");x.fillStyle=cg;x.beginPath();x.arc(cx,cy,56,0,7);x.fill();x.strokeStyle="#b9840f";x.lineWidth=5;x.beginPath();x.arc(cx,cy,44,0,7);x.stroke();x.fillStyle="#8a5f05";x.font=`bold 38px ${F}`;x.textAlign="center";x.fillText("F",cx,cy+13);x.textAlign="left";
-     x.fillStyle="rgba(255,255,255,.82)";x.font=`bold 19px ${F}`;docSp(x,"2px");x.fillText(String(b.label||"").toUpperCase(),M+34,y+58);docSp(x,"0px");x.fillStyle="#fff";docFit(x,b.value||"",58,"bold",CW-250,30,F);x.fillText(b.value||"",M+34,y+126);x.fillStyle="rgba(255,255,255,.82)";x.font=`22px ${F}`;x.fillText(docEll(x,b.sub||"",CW-250),M+34,y+166)}y+=hh+26}
+   else if(b.t==="hero"){const hh=158;if(draw){const gr=x.createLinearGradient(M,y,W-M,y+hh);gr.addColorStop(0,acc);gr.addColorStop(1,dk);x.save();x.shadowColor="rgba(20,30,25,.18)";x.shadowBlur=16;x.shadowOffsetY=6;x.fillStyle=gr;rrSel(x,M,y,CW,hh,22,22,22,22);x.fill();x.restore();
+      x.fillStyle="rgba(255,255,255,.82)";x.font=`bold 18px ${F}`;docSp(x,"2px");x.fillText(String(b.label||"").toUpperCase(),M+32,y+42);docSp(x,"0px");x.fillStyle="#fff";docFit(x,b.value||"",58,"bold",CW-64,30,F);x.fillText(b.value||"",M+32,y+101);x.fillStyle="rgba(255,255,255,.82)";x.font=`21px ${F}`;x.fillText(docEll(x,b.sub||"",CW-64),M+32,y+136)}y+=hh+22}
    else if(b.t==="sp"){y+=b.h}
    else if(b.t==="sig"){const h=230,colW=(CW-60)/2;if(draw){x.fillStyle=MUT;x.font=`bold 16px ${F}`;docSp(x,"1px");x.fillText(b.l.toUpperCase(),M,y+24);x.fillText(b.r.toUpperCase(),M+colW+60,y+24);docSp(x,"0px");[[M,colW],[M+colW+60,colW]].forEach(c=>{x.save();x.setLineDash([8,7]);x.strokeStyle=ln;x.lineWidth=2;rrSel(x,c[0],y+38,c[1],h-98,12,12,12,12);x.stroke();x.restore()});if(b.img){const r=Math.min((colW-20)/b.img.width,(h-110)/b.img.height);x.drawImage(b.img,M+10,y+46,b.img.width*r,b.img.height*r)}x.strokeStyle=INK;x.lineWidth=1.5;x.beginPath();x.moveTo(M,y+h-40);x.lineTo(M+colW,y+h-40);x.moveTo(M+colW+60,y+h-40);x.lineTo(W-M,y+h-40);x.stroke();x.fillStyle=INK;x.font=`bold 22px ${F}`;x.fillText(docEll(x,b.ln||"",colW),M,y+h-10);x.fillText(docEll(x,b.rn||"",colW),M+colW+60,y+h-10)}y+=h}
   }
   y+=8;
-  qrItems.forEach((it,i)=>{const tot=qrSize(it.q,QRS),ph=tot+44;y+=14;if(draw){x.fillStyle=soft;rrSel(x,M,y,CW,ph,18,18,18,18);x.fill();x.strokeStyle=ln;x.lineWidth=1.5;rrSel(x,M,y,CW,ph,18,18,18,18);x.stroke();drawQR(x,it.q,M+22,y+22,QRS);qrCaption(x,M+22+tot+28,y+62,W-M-(M+22+tot+28)-24,acc,F,it.title,it.text)}y+=ph});
-  y+=34;
-  if(draw){x.fillStyle=MUT;x.font=`bold 16px ${F}`;docSp(x,"2px");x.textAlign="center";x.fillText("SMARTTONTINE · "+new Date().toLocaleDateString("fr-FR"),W/2,y+6);docSp(x,"0px");x.textAlign="left"}
-  return y+46;
+  qrItems.forEach((it,i)=>{const QD=170,tot=qrSize(it.q,QD),ph=tot+28;y+=10;if(draw){x.fillStyle=soft;rrSel(x,M,y,CW,ph,16,16,16,16);x.fill();x.strokeStyle=ln;x.lineWidth=1.5;rrSel(x,M,y,CW,ph,16,16,16,16);x.stroke();drawQR(x,it.q,M+14,y+14,QD);qrCaption(x,M+14+tot+22,y+ph/2-20,W-M-(M+14+tot+22)-18,acc,F,it.title||"VÉRIFICATION",it.text||(verifLinkOn()?"Scannez pour vérifier l'authenticité de ce document.":"Scannez pour lire les références de ce document."))}y+=ph});
+  y+=20;
+  if(draw){x.fillStyle=MUT;x.font=`bold 15px ${F}`;docSp(x,"2px");x.textAlign="center";x.fillText("SMARTTONTINE · "+new Date().toLocaleDateString("fr-FR"),W/2,y+6);docSp(x,"0px");x.textAlign="left"}
+  return y+30;
  };
  const h=run(document.createElement("canvas").getContext("2d"),false);
  const c=document.createElement("canvas");c.width=W;c.height=Math.ceil(h);
@@ -1403,35 +1394,20 @@ function chartsView(g){
 /* ===== Bilan du tour & preuve de réception ===== */
 function tourStats(g,r){const pays=[...r.payments].sort((a,b)=>a.order-b.order),total=r.payments.reduce((a,p)=>a+p.amount,0),pending=g.members.filter(m=>!isPaid(g,r,m.id)),ben=(r.done?r.beneficiaryName:g.members.find(m=>m.id===r.beneficiary)?.name)||"À désigner";return {pays,total,pending,ben,paidN:g.members.length-pending.length,pot:r.done?(r.pot||total):total,cy:r.cycle||1}}
 async function tourBilanCanvas(g,r){
- const s=tourStats(g,r),n=g.members.length,b=[
-  {t:"hero",label:r.done?"Cagnotte remise au bénéficiaire":"Total collecté à ce jour",value:money(s.pot),sub:`${s.paidN}/${n} cotisants · Tour ${r.n} · Cycle ${s.cy}`},
-  {t:"h",text:"Récapitulatif"},
-  {t:"kv",k:"Bénéficiaire",v:s.ben},
-  {t:"kv",k:"Statut",v:r.done?"Clôturé le "+dateFR(r.closedAt):"En cours"},
-  {t:"kv",k:"Cotisation par membre",v:money(g.amount)},
-  {t:"kv",k:"Cotisants",v:`${s.paidN} / ${n}`},
-  {t:"h",text:`Cotisations reçues (${s.pays.length})`}];
- s.pays.forEach(p=>b.push({t:"p",text:`${String(p.order).padStart(2,"0")}. ${p.memberName} — ${money(p.amount)}${p.at?" — "+dateFR(p.at):""}`}));
- if(!s.pays.length)b.push({t:"p",text:"Aucune cotisation enregistrée."});
- if(s.pending.length){b.push({t:"h",text:`En attente (${s.pending.length})`});s.pending.forEach(m=>b.push({t:"p",text:`• ${m.name} — reste ${money(Math.max(0,g.amount-paidBy(r,m.id)))}`}))}
- b.push({t:"sp",h:12},{t:"p",text:"Merci à tous pour votre engagement et votre ponctualité. 🙏"});
- return {c:await renderDoc(`BILAN DU TOUR ${r.n}`,`Tontine « ${g.name} » · Cycle ${s.cy}`,b,qrDoc(g,"BILAN DU TOUR "+r.n,[["Tour/Cycle",r.n+"/"+s.cy],["Cotisants",s.paidN+"/"+n],[r.done?"Cagnotte remise":"Collecté",money(s.pot)],["Bénéficiaire",s.ben]])),name:`Bilan-tour-${r.n}-${slug(g.name)}.png`};
+ const s=tourStats(g,r),n=g.members.length,b=[{t:"hero",label:r.done?"Cagnotte remise":"Collecté à ce jour",value:money(s.pot),sub:`${s.ben} · ${s.paidN}/${n} cotisants`}];
+ const rows=s.pays.map(p=>[String(p.order).padStart(2,"0"),p.memberName,money(p.amount),p.at?dateFR(p.at).split(" ")[0]:"—"]);
+ b.push({t:"table",cols:[{h:"N°",w:.1,mut:true},{h:"Membre",w:.42,b:true},{h:"Montant",w:.26,al:"r"},{h:"Date",w:.22,al:"r",mut:true}],rows:rows.length?rows:[[{v:"Aucune cotisation enregistrée.",c:"#66736b"}]]});
+ if(s.pending.length)b.push({t:"p",text:`En attente (${s.pending.length}) : ${s.pending.map(m=>m.name).join(", ")}`});
+ return {c:await renderDoc(`BILAN DU TOUR ${r.n}`,`Tontine « ${g.name} » · Cycle ${s.cy}`+(r.done?` · clôturé le ${dateFR(r.closedAt).split(" ")[0]}`:" · en cours"),b,qrDoc(g,"BILAN DU TOUR "+r.n,[["Tour/Cycle",r.n+"/"+s.cy],["Cotisants",s.paidN+"/"+n],[r.done?"Cagnotte remise":"Collecté",money(s.pot)],["Bénéficiaire",s.ben]])),name:`Bilan-tour-${r.n}-${slug(g.name)}.png`};
 }
 async function proofCanvas(g,r){
  const s=tourStats(g,r),R=(g.policy&&g.policy.rules)||{},ref=`C${s.cy}-T${r.n}-REC`,b=[
-  {t:"hero",label:"Montant reçu par le bénéficiaire",value:money(s.pot),sub:`Tour ${r.n} · Cycle ${s.cy} · Réf. ${ref}`},
-  {t:"h",text:"Preuve de réception"},
-  {t:"kv",k:"Bénéficiaire",v:s.ben},
-  {t:"kv",k:"Référence",v:ref},
-  {t:"kv",k:"Date de remise",v:dateFR(r.closedAt)},
-  {t:"kv",k:"Cotisants",v:`${s.paidN} / ${g.members.length}`},
-  {t:"kv",k:"Moyen / lieu de dépôt",v:g.deposit||"Non précisé"},
-  {t:"sp",h:8},
-  {t:"p",text:`Je soussigné(e) ${s.ben}, reconnais avoir reçu la somme de ${money(s.pot)}, représentant la cagnotte du tour ${r.n} (cycle ${s.cy}) de la tontine « ${g.name} ».`},
-  {t:"sp",h:6},
-  {t:"p",text:`Fait le ${longDate(r.closedAt?r.closedAt.slice(0,10):undefined)}.  Lu et approuvé.`},
-  {t:"sig",l:"Signature du bénéficiaire",r:"Gérant mandaté",ln:s.ben,rn:R.responsable||"",src:r.receiptSig||""}];
- return {c:await renderDoc("PREUVE DE RÉCEPTION",`Tontine « ${g.name} » · Tour ${r.n}`,b,qrDoc(g,"PREUVE DE RÉCEPTION",[["Réf.",ref],["Bénéficiaire",s.ben],["Montant",money(s.pot)],["Remise",dateFR(r.closedAt)]])),name:`Preuve-reception-tour-${r.n}-${slug(s.ben)}.png`};
+  {t:"hero",label:"Montant reçu",value:money(s.pot),sub:s.ben},
+  {t:"kv",k:"Bénéficiaire",v:s.ben},{t:"kv",k:"Date de remise",v:dateFR(r.closedAt)},{t:"kv",k:"Référence",v:ref}];
+ if(g.deposit)b.push({t:"kv",k:"Moyen / lieu de dépôt",v:g.deposit});
+ b.push({t:"sp",h:14},{t:"p",text:`Je soussigné(e) ${s.ben}, reconnais avoir reçu la somme de ${money(s.pot)}, cagnotte du tour ${r.n} (cycle ${s.cy}) de la tontine « ${g.name} ». Fait le ${longDate(r.closedAt?r.closedAt.slice(0,10):undefined)}. Lu et approuvé.`},{t:"sp",h:6},
+  {t:"sig",l:"Signature du bénéficiaire",r:"Gérant mandaté",ln:s.ben,rn:R.responsable||"",src:r.receiptSig||""});
+ return {c:await renderDoc("PREUVE DE RÉCEPTION",`Tontine « ${g.name} » · Tour ${r.n} · Cycle ${s.cy}`,b,qrDoc(g,"PREUVE DE RÉCEPTION",[["Réf.",ref],["Bénéficiaire",s.ben],["Montant",money(s.pot)],["Remise",dateFR(r.closedAt)]])),name:`Preuve-reception-tour-${r.n}-${slug(s.ben)}.png`};
 }
 function tourBilanText(g,r){
  const s=tourStats(g,r),n=g.members.length;
@@ -1501,22 +1477,20 @@ ${r.done?`<h3>🧾 Preuve de réception du bénéficiaire</h3><p class="hint">Fa
 async function reportCanvas(){
  const g=active(),d=allCyclesData(g),cy=d.cycles.find(c=>c.cycle===g.cycle)||{expected:0,paid:0,due:0},n=g.members.length;
  const rs=g.rounds.filter(x=>(x.cycle||1)===g.cycle),done=rs.filter(x=>x.done),served=g.members.filter(m=>m.received).length,cur=round(g);
- const pot=done.reduce((a,x)=>a+(x.pot||0),0)+Math.max(0,served-done.length)*n*g.amount;
- const b=[
-  {t:"stats",items:[{k:"Membres",v:String(n)},{k:"Tour actuel",v:`${Math.min(n,served+(cur&&!cur.done?1:0))} / ${n}`},{k:"Bénéficiaires servis",v:`${served} / ${n}`}],h:104},
-  {t:"stats",items:[{k:"Total prévu du cycle",v:money(cy.expected)},{k:"Déjà cotisé",v:money(cy.paid),tone:"ok"},{k:"Reste à cotiser",v:money(cy.due),tone:cy.due>0?"warn":"ok"},{k:"Total distribué",v:money(pot)}]},
-  {t:"progress",label:"Avancement des cotisations du cycle",pct:cy.expected?cy.paid/cy.expected:0},
-  {t:"h",text:"Bénéficiaires par tour"}
- ];
- if(done.length)b.push({t:"table",cols:[{h:"Tour",w:.12},{h:"Bénéficiaire",w:.38,b:true},{h:"Montant",w:.26,al:"r"},{h:"Date",w:.24,al:"r",mut:true}],rows:done.map(x=>[`T${x.n}`,x.beneficiaryName||"—",money(x.pot||0),dateFR(x.closedAt).split(" ")[0]])});
- if(served>done.length)b.push({t:"note",text:`${served-done.length} bénéficiaire(s) servi(s) lors de tours importés sans détail (versement estimé).`});
- if(!served)b.push({t:"note",text:"Aucun tour clôturé pour le moment."});
+ const pot=done.reduce((a,x)=>a+(x.pot||0),0)+Math.max(0,served-done.length)*n*g.amount,tour=Math.min(n,served+(cur&&!cur.done?1:0));
+ const b=[{t:"stats",items:[{k:"Déjà cotisé",v:money(cy.paid),tone:"ok"},{k:"Reste à cotiser",v:money(cy.due),tone:cy.due>0?"warn":"ok"},{k:"Total distribué",v:money(pot)}]},
+  {t:"progress",label:"Avancement du cycle",pct:cy.expected?cy.paid/cy.expected:0},{t:"h",text:`Bénéficiaires servis (${served})`}];
+ const doneIds=new Set(done.map(x=>x.beneficiary)),rows=[];
+ g.members.filter(m=>m.received&&!doneIds.has(m.id)).forEach(m=>rows.push(["Avant",m.name,money(n*g.amount),"—"]));
+ done.forEach(x=>rows.push([`T${x.n}`,x.beneficiaryName||"—",money(x.pot||0),dateFR(x.closedAt).split(" ")[0]]));
+ if(rows.length)b.push({t:"table",cols:[{h:"Tour",w:.14,mut:true},{h:"Bénéficiaire",w:.4,b:true},{h:"Montant",w:.26,al:"r"},{h:"Date",w:.2,al:"r",mut:true}],rows});
+ else b.push({t:"p",text:"Aucun tour clôturé pour le moment."});
  b.push({t:"h",text:"Situation par membre"});
- const rows=d.byMember.map(x=>{const c=x.cycles.find(z=>z.cycle===g.cycle)||{paid:0,due:0};return[x.member.name,{v:x.received?"Servi":"En attente",pill:x.received?"ok":"mut"},money(c.paid),{v:money(c.due),c:c.due>0?"#b7791f":undefined,b:c.due>0}]});
- const tp=d.byMember.reduce((s,x)=>s+((x.cycles.find(z=>z.cycle===g.cycle)||{}).paid||0),0),td=d.byMember.reduce((s,x)=>s+((x.cycles.find(z=>z.cycle===g.cycle)||{}).due||0),0);
- b.push({t:"table",cols:[{h:"Membre",w:.34,b:true},{h:"Statut",w:.18,al:"c"},{h:"Cotisé",w:.24,al:"r"},{h:"Reste",w:.24,al:"r"}],rows,total:["TOTAL","",money(tp),money(td)]});
- b.push({t:"note",text:`Rapport établi le ${longDate()}. « Reste à cotiser » = ce qui doit encore être versé jusqu'à la fin du cycle.`});
- return {c:await renderDoc("RAPPORT DE CYCLE",`Tontine « ${g.name} » · Cycle ${g.cycle} · Cotisation ${money(g.amount)}`,b,qrDoc(g,"RAPPORT DE CYCLE",[["Cycle",g.cycle],["Cotisé",money(cy.paid)],["Reste à cotiser",money(cy.due)]])),name:`Rapport-cycle-${g.cycle}-${slug(g.name)}.png`,title:"Rapport de cycle",label:`Cycle ${g.cycle}`};
+ const cyOf=x=>x.cycles.find(z=>z.cycle===g.cycle)||{paid:0,due:0};
+ const mrows=d.byMember.map(x=>{const c=cyOf(x);return[x.member.name,x.received?{v:"Servi",pill:"ok"}:"",money(c.paid),{v:money(c.due),c:c.due>0?"#b7791f":undefined,b:c.due>0}]});
+ const tp=d.byMember.reduce((a,x)=>a+cyOf(x).paid,0),td=d.byMember.reduce((a,x)=>a+cyOf(x).due,0);
+ b.push({t:"table",cols:[{h:"Membre",w:.4,b:true},{h:"",w:.14,al:"c"},{h:"Cotisé",w:.23,al:"r"},{h:"Reste",w:.23,al:"r"}],rows:mrows,total:["TOTAL","",money(tp),money(td)]});
+ return {c:await renderDoc("RAPPORT DE CYCLE",`Tontine « ${g.name} » · Cycle ${g.cycle} · Tour ${tour}/${n} · ${money(g.amount)} par tour`,b,qrDoc(g,"RAPPORT DE CYCLE",[["Cycle",g.cycle],["Cotisé",money(cy.paid)],["Reste à cotiser",money(cy.due)]])),name:`Rapport-cycle-${g.cycle}-${slug(g.name)}.png`,title:"Rapport de cycle",label:`Cycle ${g.cycle}`};
 }
 function allCyclesData(g){
  const members=g.members||[],byMember=members.map(m=>{const d=memberData(g,m);return {member:m,expected:d.expectedAll,paid:d.paidCash,due:d.dueAll,dueNow:d.due,credit:d.credit,received:!!m.received,cycles:d.cycleRows}});
@@ -1528,19 +1502,15 @@ function allCyclesData(g){
  return {expected:sum("expected"),paid:sum("paid"),due:sum("due"),dueNow:sum("dueNow"),credit:sum("credit"),cycles,byMember};
 }
 async function globalReportCanvas(){
- const g=active(),d=allCyclesData(g),extra=[];
- if(d.dueNow>0)extra.push({k:"Dont tour en cours",v:money(d.dueNow),tone:"warn"});
- if(d.credit>0)extra.push({k:"Avances en cours",v:money(d.credit)});
- const b=[
-  {t:"stats",items:[{k:"Membres",v:String(g.members.length)},{k:"Cotisation par tour",v:money(g.amount)},{k:"Total prévu",v:money(d.expected)}],h:104},
-  {t:"stats",items:[{k:"Déjà cotisé",v:money(d.paid),tone:"ok"},{k:"Reste à cotiser",v:money(d.due),tone:d.due>0?"warn":"ok"},...extra]},
-  {t:"progress",label:"Avancement global des cotisations",pct:d.expected?d.paid/d.expected:0}
- ];
+ const g=active(),d=allCyclesData(g),n=g.members.length;
+ const b=[{t:"stats",items:[{k:"Total prévu",v:money(d.expected)},{k:"Déjà cotisé",v:money(d.paid),tone:"ok"},{k:"Reste à cotiser",v:money(d.due),tone:d.due>0?"warn":"ok"}]},
+  {t:"progress",label:"Avancement global",pct:d.expected?d.paid/d.expected:0}];
+ const ex=[];if(d.dueNow>0)ex.push("Dont tour en cours : "+money(d.dueNow));if(d.credit>0)ex.push("Avances en cours : "+money(d.credit));
+ if(ex.length)b.push({t:"p",text:ex.join("  ·  ")});
  if(d.cycles.length>1){b.push({t:"h",text:"Par cycle"});b.push({t:"table",cols:[{h:"Cycle",w:.2,b:true},{h:"Prévu",w:.27,al:"r",mut:true},{h:"Cotisé",w:.27,al:"r"},{h:"Reste",w:.26,al:"r"}],rows:d.cycles.map(c=>[`Cycle ${c.cycle}`,money(c.expected),money(c.paid),{v:money(c.due),c:c.due>0?"#b7791f":undefined,b:c.due>0}])})}
  b.push({t:"h",text:"Par membre"});
- b.push({t:"table",cols:[{h:"Membre",w:.34,b:true},{h:"Statut",w:.18,al:"c"},{h:"Cotisé",w:.24,al:"r"},{h:"Reste",w:.24,al:"r"}],rows:d.byMember.map(x=>[x.member.name,{v:x.received?"Servi":"En attente",pill:x.received?"ok":"mut"},money(x.paid),{v:money(x.due),c:x.due>0?"#b7791f":undefined,b:x.due>0}]),total:["TOTAL","",money(d.paid),money(d.due)]});
- b.push({t:"note",text:`Bilan établi le ${longDate()}. « Reste à cotiser » = ce qui doit encore être versé jusqu'à la fin du cycle.`+(missingTours(g)?` Les ${missingTours(g)} tour(s) importés sans détail sont comptés comme réglés.`:"")});
- return {c:await renderDoc("BILAN GLOBAL DES COTISATIONS",`Tontine « ${g.name} » · Tous les cycles`,b,qrDoc(g,"BILAN GLOBAL",[["Total prévu",money(d.expected)],["Cotisé",money(d.paid)],["Reste à cotiser",money(d.due)]])),name:`Bilan-global-${slug(g.name)}.png`,title:"Bilan global des cotisations",label:g.name};
+ b.push({t:"table",cols:[{h:"Membre",w:.4,b:true},{h:"",w:.14,al:"c"},{h:"Cotisé",w:.23,al:"r"},{h:"Reste",w:.23,al:"r"}],rows:d.byMember.map(x=>[x.member.name,x.received?{v:"Servi",pill:"ok"}:"",money(x.paid),{v:money(x.due),c:x.due>0?"#b7791f":undefined,b:x.due>0}]),total:["TOTAL","",money(d.paid),money(d.due)]});
+ return {c:await renderDoc("BILAN GLOBAL",`Tontine « ${g.name} » · Tous les cycles · ${n} membres · ${money(g.amount)} par tour`,b,qrDoc(g,"BILAN GLOBAL",[["Total prévu",money(d.expected)],["Cotisé",money(d.paid)],["Reste à cotiser",money(d.due)]])),name:`Bilan-global-${slug(g.name)}.png`,title:"Bilan global des cotisations",label:g.name};
 }
 async function globalReportExport(kind){
  if(kind==="pdf"){const d0=await globalReportCanvas();return pdfExport(d0.c,d0.name,d0.title)}
@@ -1590,39 +1560,9 @@ function passCalText(g){const S=passSchedule(g);let t="🎁 *CALENDRIER DES PASS
  S.forEach(x=>{t+=(x.done?"✅":x.cur?"▶️":"⏳")+" Tour "+x.n+" · *"+x.name+"*"+(x.done?(x.at?" · reçu le "+new Date(x.at).toLocaleDateString("fr-FR"):" · reçu"):(x.d?" · "+fmtLong(x.d):" · date à fixer"))+"\n"});
  t+="━━━━━━━━━━━━━━━━━━\n💰 Cagnotte par tour : *"+money(potOf(g))+"*\n📅 Édité le "+new Date().toLocaleDateString("fr-FR")+"\n🙏 Merci à tous.";return t}
 async function passCalCanvas(g){const S=passSchedule(g);
- const rows=S.map(x=>[{v:"T"+x.n,b:true},{v:x.name,b:true},x.done?(x.at?dateFR(x.at).split(" ")[0]:"—"):(x.d?x.d.toLocaleDateString("fr-FR"):"À fixer"),x.done?{v:"Reçu",pill:"ok"}:x.cur?{v:"En cours",pill:"warn"}:{v:"À venir",pill:"warn"}]);
- const blocks=[{t:"stats",items:[{k:"Cycle",v:String(g.cycle)},{k:"Cagnotte / tour",v:money(potOf(g))},{k:"À venir",v:String(S.filter(x=>!x.done).length)}],h:104},{t:"h",text:"Ordre de passage"},
-  {t:"table",cols:[{h:"Tour",w:.12,b:true},{h:"Bénéficiaire",w:.34,b:true},{h:"Date",w:.30,al:"r"},{h:"Statut",w:.24,al:"c"}],rows:rows.length?rows:[[{v:"Aucun passage planifié.",c:"#66736b"}]]},
-  {t:"note",text:"Les dates peuvent être ajustées par le gérant. La cagnotte est remise une fois que tous les membres ont cotisé pour le tour."}];
- return {c:await renderDoc("CALENDRIER DES PASSAGES",`Tontine « ${g.name} » · Cycle ${g.cycle}`,blocks,qrDoc(g,"CALENDRIER DES PASSAGES",[["Cycle",String(g.cycle)],["Passages",String(S.length)]])),name:`Calendrier-passages-${slug(g.name)}.png`,title:"Calendrier des passages"}}
-async function passCalExport(kind){const g=active();
- if(kind==="wa"){openWA(passCalText(g));return}
- const d=await passCalCanvas(g);
- if(kind==="pdf")return pdfExport(d.c,d.name,d.title);
- const blob=await new Promise(r=>d.c.toBlob(r,"image/png"));if(!blob)return toast("Impossible de créer l'image.");
- if(kind==="preview"){const b=$("#passCalPreview");if(b)b.innerHTML=`<img alt="Calendrier des passages" style="width:100%;border-radius:10px;border:1px solid var(--line)" src="${d.c.toDataURL("image/png")}"><p class="hint">Appui long sur l'image pour l'enregistrer ou la partager.</p>`;return}
- const f=new File([blob],d.name,{type:"image/png"});
- if(kind==="share"){await shareFiles([f],passCalText(g),d.title);return}
- const a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=d.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("Calendrier PNG téléchargé.")}
-function passCalCard(g){const S=passSchedule(g);return `<div class="card"><h2>📅 Calendrier des passages</h2><p class="hint">Ordre complet des bénéficiaires et leurs dates, à partager avec le groupe (${S.filter(x=>!x.done).length} passage(s) à venir).</p><button class="btn full" onclick="passCalExport('preview')">👁️ Aperçu PNG</button><button class="btn secondary full" onclick="passCalExport('share')">📤 Partager en PNG</button><button class="btn secondary full" onclick="passCalExport('wa')">💬 Envoyer le texte sur WhatsApp</button><button class="btn secondary full" onclick="passCalExport('download')">⬇️ Télécharger en PNG</button><button class="btn secondary full" onclick="passCalExport('pdf')">📄 Calendrier en PDF</button><div id="passCalPreview"></div></div>`}
-function nextPassCard(g){const S=passSchedule(g).filter(x=>!x.done).slice(0,3);if(!S.length)return "";
- return `<div class="card"><h2>🎁 Prochains passages</h2>${S.map(x=>`<div class="row"><div class="grow"><b>Tour ${x.n} · ${esc(x.name)}</b><small>${x.d?"📅 "+passText(g,x.n,false):"Date non fixée"}${x.cur?" · en cours":""}</small></div><span class="pill">${money(potOf(g))}</span></div>`).join("")}<button class="btn secondary full" onclick="go('tools')">📅 Voir le calendrier complet</button></div>`}
-function passValidation(g){
- const r=round(g),n0=r?(r.done?r.n+1:r.n):1,pl=g.planned||{},errors=[],warnings=[],seen={};
- Object.keys(pl).map(Number).filter(n=>n>=n0).sort((a,b)=>a-b).forEach(n=>{
-  const mid=pl[n],m=g.members.find(x=>x.id===mid);
-  if(!m){warnings.push(`Tour ${n} : le membre prévu n'existe plus.`);return}
-  (seen[mid]||(seen[mid]=[])).push(n);
-  const shares=Math.max(1,parseInt(m.shares)||1),remaining=shares-(m.got||0);
-  if(remaining<=0)errors.push(`${m.name} a déjà reçu toutes ses parts mais reste prévu au tour ${n}.`);
- });
- Object.entries(seen).forEach(([mid,ns])=>{const m=g.members.find(x=>x.id===mid),remaining=Math.max(0,(parseInt(m.shares)||1)-(m.got||0));if(ns.length>remaining)errors.push(`${m.name} est planifié(e) plusieurs fois (tours ${ns.join(", ")}) pour ${remaining} passage(s) restant(s).`)});
- const dates=Object.keys(g.plannedDates||{}).map(Number).filter(n=>n>=n0).sort((a,b)=>a-b).map(n=>({n,d:passDate(g,n)})).filter(x=>x.d);
- for(let i=1;i<dates.length;i++)if(dates[i].d<dates[i-1].d)warnings.push(`La date du tour ${dates[i].n} précède celle du tour ${dates[i-1].n}.`);
- Object.keys(g.plannedDates||{}).map(Number).filter(n=>n>=n0&&!pl[n]).forEach(n=>warnings.push(`Tour ${n} : une date est fixée sans bénéficiaire.`));
- if(r&&!r.done&&r.beneficiary){const m=g.members.find(x=>x.id===r.beneficiary);if(m&&m.received)errors.push(`${m.name} a déjà été servi(e) dans ce cycle.`);if(pl[r.n]&&pl[r.n]!==r.beneficiary)warnings.push(`Le bénéficiaire du tour ${r.n} diffère du planning (${(g.members.find(x=>x.id===pl[r.n])||{}).name||"inconnu"}).`)}
- return {errors:[...new Set(errors)],warnings:[...new Set(warnings)]};
-}
+ const rows=S.map(x=>[{v:"T"+x.n,b:true},{v:x.name,b:true},x.done?(x.at?dateFR(x.at).split(" ")[0]:"—"):(x.d?x.d.toLocaleDateString("fr-FR"):"À fixer"),x.done?{v:"Reçu",pill:"ok"}:x.cur?{v:"En cours",pill:"warn"}:""]);
+ const blocks=[{t:"table",cols:[{h:"Tour",w:.12,b:true},{h:"Bénéficiaire",w:.4,b:true},{h:"Date",w:.28,al:"r"},{h:"",w:.2,al:"c"}],rows:rows.length?rows:[[{v:"Aucun passage planifié.",c:"#66736b"}]]}];
+ return {c:await renderDoc("CALENDRIER DES PASSAGES",`Tontine « ${g.name} » · Cycle ${g.cycle} · Cagnotte ${money(potOf(g))}`,blocks,qrDoc(g,"CALENDRIER DES PASSAGES",[["Cycle",String(g.cycle)],["Passages",String(S.length)]])),name:`Calendrier-passages-${slug(g.name)}.png`,title:"Calendrier des passages"}}
 function passValidationCard(g){
  const v=passValidation(g),n=v.errors.length+v.warnings.length;
  return `<div class="card"><h2>🛡️ Contrôle de cohérence des passages</h2><p class="hint">Vérification des bénéficiaires, des doublons de planification, des membres déjà servis et de l'ordre chronologique des dates.</p>${!n?'<p class="pill">✓ Aucun problème détecté</p>':`${v.errors.map(x=>`<p class="hint" style="color:var(--red)">⛔ ${esc(x)}</p>`).join("")}${v.warnings.map(x=>`<p class="hint" style="color:var(--amber)">⚠️ ${esc(x)}</p>`).join("")}`}</div>`;
@@ -1878,16 +1818,15 @@ function statementText(g,m){
 }
 async function statementCanvas(g,m){
  const d=memberData(g,m),items=[{k:"Total prévu",v:money(d.expectedAll)},{k:"Déjà cotisé",v:money(d.paidCash),tone:"ok"},{k:"Reste à cotiser",v:money(d.dueAll),tone:d.dueAll>0?"warn":"ok"}];
- if(m.received)items.push({k:"Montant reçu",v:money(d.gotTotal)});
- const blocks=[{t:"kv",k:"Membre",v:m.name},{t:"kv",k:"Statut",v:m.received?"Déjà bénéficié":"Non bénéficié"},{t:"kv",k:"Passage",v:memberPassCore(g,m)}];
+ const blocks=[{t:"stats",items},{t:"kv",k:"Passage",v:memberPassCore(g,m)}];
+ if(m.received)blocks.push({t:"kv",k:"Montant reçu",v:money(d.gotTotal)});
  if(d.due>0)blocks.push({t:"kv",k:`Dont tour ${cyclePos(g,d.r)}/${g.members.length}`,v:money(d.due)+(d.lateNow?" · en retard":"")});
  if(d.credit>0)blocks.push({t:"kv",k:"Avance en cours",v:money(d.credit)});
- blocks.push({t:"sp",h:6},{t:"stats",items},{t:"progress",label:"Avancement de vos cotisations",pct:d.expectedAll?d.paidCash/d.expectedAll:0});
- blocks.push({t:"h",text:`Paiements (${d.rows.length})`});
+ blocks.push({t:"h",text:`Paiements (${d.rows.length+(d.miss?d.miss:0)})`});
  const prow=[];
- if(d.miss)prow.push([`T1 à T${d.miss}`,"Importés",{v:"Réglés",pill:"ok"},{v:money(d.miss*g.amount),b:true}]);
- d.rows.forEach(x=>prow.push([`T${x.n}`,dateFR(x.at).split(" ")[0],x.adv?{v:"Via avance",pill:"warn"}:(x.extra>0?{v:"+ avance "+money(x.extra),pill:"warn"}:{v:"Payé",pill:"ok"}),{v:money(x.amount),b:true}]));
- blocks.push({t:"table",cols:[{h:"Tour",w:.2,b:true},{h:"Date",w:.26,mut:true},{h:"Mention",w:.28,al:"c"},{h:"Montant",w:.26,al:"r"}],rows:prow.length?prow:[[{v:"Aucun paiement enregistré.",c:"#66736b"}]]});
+ if(d.miss)prow.push([`T1 à T${d.miss}`,"Tours importés · réglés",{v:money(d.miss*g.amount),b:true}]);
+ d.rows.forEach(x=>prow.push([`T${x.n}`,dateFR(x.at).split(" ")[0]+(x.adv?" · via avance":x.extra>0?" · + avance "+money(x.extra):""),{v:money(x.amount),b:true}]));
+ blocks.push({t:"table",cols:[{h:"Tour",w:.2,b:true},{h:"Date",w:.5,mut:true},{h:"Montant",w:.3,al:"r"}],rows:prow.length?prow:[[{v:"Aucun paiement enregistré.",c:"#66736b"}]]});
  if(d.cycleRows.length>1){blocks.push({t:"h",text:"Par cycle"});blocks.push({t:"table",cols:[{h:"Cycle",w:.3,b:true},{h:"Cotisé",w:.35,al:"r"},{h:"Reste",w:.35,al:"r"}],rows:d.cycleRows.map(c=>[`Cycle ${c.cycle}`,money(c.paid),{v:money(c.due),c:c.due>0?"#b7791f":undefined,b:c.due>0}])})}
  return {c:await renderDoc("RELEVÉ DE COTISATION",`Tontine « ${g.name} » · ${m.name}`,blocks,qrDoc(g,"RELEVÉ DE COTISATION",[["Membre",m.name],["Cotisé",money(d.paidCash)],["Reste à cotiser",money(d.dueAll)]])),name:`Releve-${slug(m.name)}-${slug(g.name)}.png`,title:"Relevé de cotisation",label:m.name};
 }
