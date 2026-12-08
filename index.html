@@ -434,6 +434,25 @@ body[data-theme="dark"] .pt-hero{color:#06140d}body[data-theme="dark"] .pt-prog{
 .pt-sec .btn.full{margin:0}
 .pt-seal{display:flex;gap:8px;align-items:flex-start;font-size:.8rem;color:var(--muted);border-radius:14px;padding:10px 12px;background:var(--soft);margin-bottom:10px}
 .pt-seal.bad{background:color-mix(in srgb,var(--red) 14%,var(--card));color:var(--red)}.pt-seal.warn{background:color-mix(in srgb,var(--amber) 16%,var(--card));color:var(--amber)}
+
+/* ===== Améliorations interface ===== */
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body:not(#_) input:not([type=checkbox]):not([type=radio]),body:not(#_) select,body:not(#_) textarea{font-size:16px}
+body:not(#_) header{padding-top:max(20px,env(safe-area-inset-top))}
+body:not(#_) nav button{min-width:0;min-height:48px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body:not(#_) .btn,body:not(#_) nav button,body:not(#_) .seg button{transition:transform .08s ease,filter .15s ease,background-color .15s ease}
+body:not(#_) .btn:active,body:not(#_) nav button:active{transform:scale(.97)}
+body:not(#_) .btn:disabled,body:not(#_) .btn[disabled]{cursor:not-allowed;filter:grayscale(.4)}
+body:not(#_) .mdl{animation:stFade .15s ease}
+body:not(#_) .mdl>.card{animation:stPop .18s ease}
+body:not(#_) .toast{box-shadow:0 6px 20px #0004}
+@keyframes stFade{from{opacity:0}to{opacity:1}}
+@keyframes stPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+#netBadge{display:none;background:#fff2dd;color:#7a4500;border-bottom:1px solid #f0d7a8;text-align:center;padding:7px 12px;font-size:.82rem;font-weight:600}
+body[data-theme="dark"] #netBadge{background:#3a2e14;color:#f3bd65;border-color:#5a4720}
+table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{nav,.toast,#netBadge,.undo-bar{display:none!important}body{padding:0!important;background:#fff!important}.card{box-shadow:none!important;break-inside:avoid;border-color:#ccc!important}.btn,.actions,.member-actions{display:none!important}}
 </style></head><body>
 <header class="brand-header"><div class="brand-lockup"><img src="./icon-192.png" alt="Logo SmartTontine" class="brand-logo"><div><h1>SmartTontine</h1><p>Ensemble, gérons mieux vos tontines</p></div></div></header>
 <main id="app"></main><nav id="nav" class="hidden"></nav><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="lock" class="lock hidden" role="dialog" aria-modal="true" aria-label="Verrouillage"><div class="card"><h2>🔒 SmartTontine</h2><p class="muted" id="lockMsg">Entrez votre code PIN</p><input id="lockPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" onkeydown="if(event.key==='Enter')tryUnlock()"><button class="btn full" onclick="tryUnlock()">Déverrouiller</button><button class="btn danger full" onclick="forgotPin()">PIN oublié ?</button></div></div>
@@ -448,9 +467,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 const DBKEY="smarttontine_complete_v2", $=s=>document.querySelector(s);
 let LOCKED_ENV=null,ENC=null,encLatest=null,encBusy=false,encGen=0;
 let db=load(),tab="home",confirmAction=null;let undoStack=[],prevStr="",pendingLabel=null;
-function load(){try{const o=JSON.parse(localStorage.getItem(DBKEY));if(o&&o.stEnc){LOCKED_ENV=o;return{groups:[],active:null,audit:[],theme:"green",display:"comfortable",pin:{enc:1}}}return o}catch(e){return null}}
+function load(){try{const o=JSON.parse(localStorage.getItem(DBKEY));if(o&&o.stEnc){LOCKED_ENV=o;return{groups:[],active:null,audit:[],theme:"green",display:"comfortable",pin:{enc:1}}}return o}catch(e){try{const raw=localStorage.getItem(DBKEY);if(raw&&!localStorage.getItem(DBKEY+"_corrupt")){localStorage.setItem(DBKEY+"_corrupt",raw);window.__stCorrupt=true}}catch(x){}return null}}
 function dbLocked(){return !!LOCKED_ENV&&!ENC}
-function persist(){try{if(dbLocked())return false;const cur=JSON.stringify(db);if(pendingLabel&&prevStr&&prevStr!==cur){undoStack.push({snap:prevStr,label:pendingLabel,at:dateNow()});if(undoStack.length>10)undoStack.shift()}pendingLabel=null;prevStr=cur;writeDb(cur);githubMarkDirty();return true}catch(e){console.warn("persist",e);toast("Stockage saturé : exportez une sauvegarde.");return false}}
+function persist(){try{if(dbLocked())return false;const cur=JSON.stringify(db);snapTake(prevStr);if(pendingLabel&&prevStr&&prevStr!==cur){undoStack.push({snap:prevStr,label:pendingLabel,at:dateNow()});if(undoStack.length>10)undoStack.shift()}pendingLabel=null;prevStr=cur;writeDb(cur);githubMarkDirty();return true}catch(e){console.warn("persist",e);toast("Stockage saturé : exportez une sauvegarde.");return false}}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function money(n){return new Intl.NumberFormat("fr-FR").format(Number(n)||0)+" FCFA"}
 function dateNow(){return new Date().toISOString()}
@@ -461,14 +480,39 @@ function active(){return db?.groups?.find(g=>g.id===db.active)}
 function round(g=active()){return g?.rounds?.[g.rounds.length-1]}
 function ahash(s){const u=sha256(new TextEncoder().encode(s));return Array.from(u,b=>b.toString(16).padStart(2,"0")).join("")}
 function log(type,detail){const prev=(db.audit[0]&&db.audit[0].h)||db.auditAnchor||"GENESIS";const e={id:id(),at:dateNow(),type,detail,prev};e.h=ahash([prev,e.id,e.at,e.type,e.detail].join("|"));db.audit.unshift(e);if(db.audit.length>1500){const cut=db.audit.splice(1500);if(cut[0]&&cut[0].h)db.auditAnchor=cut[0].h}if(!pendingLabel&&!NOUNDO.includes(type))pendingLabel=type+" · "+detail}
-function init(){if(!db||!Array.isArray(db.groups))db={groups:[],active:null,audit:[],theme:"light"};db.audit ||= [];db.since ||= dateNow();db.groups.forEach(migrate);if(db.groups.length&&!active())db.active=db.groups[0].id}
+function init(){if(!db||!Array.isArray(db.groups))db={groups:[],active:null,audit:[],theme:"light"};db.audit ||= [];db.since ||= dateNow();db.groups.forEach(g=>{migrate(g);sanitizeGroup(g)});db.schema=3;if(db.groups.length&&!active())db.active=db.groups[0].id}
 function migrate(g){g.policy ||= {letters:{},rules:{}};g.policy.letters ||= {};g.policy.rules ||= {};g.members ||= [];g.rounds ||= [];g.plannedDates ||= {};g.cycle ||= 1;if(typeof g.importedTours!=="number"){const f0=g.rounds[0];g.importedTours=f0&&(f0.cycle||1)===1&&f0.n>1?f0.n-1:0}g.imported ||= [];if(!g.rounds.length)g.rounds.push({id:id(),n:1,cycle:g.cycle,started:dateNow(),beneficiary:null,done:false,payments:[]});g.rounds.forEach(r=>{r.cycle ||= 1;r.payments ||= [];r.paid ||= [];r.plans ||= {};r.payments.forEach(p=>{if(!p.id)p.id=id()})})}
 init();
 applyAppearance();
+
+/* ---- Couche données : assainissement, copies automatiques, multi-onglets ---- */
+function sanitizeGroup(g){
+ g.amount=Math.max(0,Number(g.amount)||0);
+ g.members.forEach(m=>{if(!m.id)m.id=id();m.name=String(m.name||"Sans nom");m.shares=Math.max(1,parseInt(m.shares)||1);if(m.credit!=null&&!isFinite(Number(m.credit)))m.credit=0});
+ g.rounds.forEach(r=>{r.payments.forEach(p=>{p.amount=Number(p.amount)||0;if(p.extra!=null)p.extra=Number(p.extra)||0})})}
+const SNAPKEY=DBKEY+"_snaps";
+function snapList(){try{const l=JSON.parse(localStorage.getItem(SNAPKEY)||"[]");return Array.isArray(l)?l:[]}catch(e){return[]}}
+function snapTake(prev){try{if(!prev||ENC||LOCKED_ENV)return;const L=snapList(),day=new Date().toISOString().slice(0,10);if(L[0]&&L[0].day===day)return;if(prev.length>9e5)return;const o=JSON.parse(prev);if(!o||!Array.isArray(o.groups)||!o.groups.length)return;
+  L.unshift({day,at:dateNow(),m:o.groups.reduce((a,g)=>a+(g.members||[]).length,0),c:prev});while(L.length>3)L.pop();localStorage.setItem(SNAPKEY,JSON.stringify(L))}catch(e){try{localStorage.removeItem(SNAPKEY)}catch(x){}}}
+function snapRestore(i){const x=snapList()[i];if(!x)return;
+ if(!confirm("Restaurer la copie automatique du "+x.day+" ?\nLes données actuelles seront remplacées (une copie de l'état actuel est conservée un temps sur l'appareil)."))return;
+ try{const d=JSON.parse(x.c);if(!d||!Array.isArray(d.groups))throw 0;const keep={pin:db.pin,lastBackup:db.lastBackup,backupDays:db.backupDays,theme:db.theme,display:db.display};
+  try{localStorage.setItem(DBKEY+"_before_restore",JSON.stringify(db))}catch(e){}
+  db=d;Object.entries(keep).forEach(([k,v])=>{if(v!==undefined)db[k]=v});init();persist();render();toast("Copie du "+x.day+" restaurée.")}catch(e){toast("Cette copie est illisible.")}}
+function downloadRaw(key,name){try{const raw=localStorage.getItem(key);if(!raw)return toast("Rien à télécharger.");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([raw],{type:"application/json"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){toast("Téléchargement impossible.")}}
+function snapCard(){if(ENC||LOCKED_ENV)return "";const L=snapList(),bad=(()=>{try{return !!localStorage.getItem(DBKEY+"_corrupt")}catch(e){return false}})();
+ return `<div class="card"><h2>🛟 Copies automatiques</h2><p class="hint">Une copie par jour (3 maximum) est gardée sur cet appareil, en plus de vos sauvegardes exportées. Elle ne remplace pas une sauvegarde envoyée ailleurs.</p>${L.map((x,i)=>`<div class="row"><div class="grow"><b>${esc(x.day)}</b><small>${x.m} membre(s) · ${Math.round(x.c.length/1024)} Ko</small></div><button class="btn secondary" onclick="snapRestore(${i})">Restaurer</button></div>`).join("")||'<p class="hint">Aucune copie pour le moment : la première sera créée à la prochaine modification, demain.</p>'}${bad?`<p class="hint" style="color:var(--red)">⚠️ Des données illisibles ont été conservées lors d'un chargement.</p><button class="btn danger full" onclick="downloadRaw(DBKEY+'_corrupt','SmartTontine-donnees-illisibles.json')">Télécharger ces données</button>`:""}</div>`}
+window.addEventListener("storage",e=>{if(e.key!==DBKEY||ENC||dbLocked()||!e.newValue)return;try{const d=JSON.parse(e.newValue);if(d&&Array.isArray(d.groups)){db=d;init();prevStr=e.newValue;render();toast("Données mises à jour depuis un autre onglet.")}}catch(x){}});
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+(function(){const run=()=>{if(window.__stCorrupt)toast("⚠️ Données illisibles conservées : voir Réglages › Copies automatiques.");
+ const b=document.createElement("div");b.id="netBadge";b.setAttribute("role","status");
+ const upd=()=>{b.textContent=navigator.onLine?"":"📴 Hors ligne : vos données restent enregistrées sur l'appareil.";b.style.display=navigator.onLine?"none":"block"};
+ window.addEventListener("online",upd);window.addEventListener("offline",upd);const h=document.querySelector("header");if(h)h.after(b);upd()};
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run()})();
 function createGroup(){let name=$("#gname").value.trim(),amount=Number($("#amount").value),freq=$("#freq").value,closed=Math.max(0,Math.min(200,Math.floor(Number($("#closedN")?.value)||0)));if(!name||amount<=0)return toast("Renseignez un nom et un montant valide.");let g={id:id(),name,amount,freq,deposit:"",deadline:"",groupLink:"",members:[],cycle:1,rounds:[],created:dateNow(),importedTours:closed,imported:Array.from({length:closed},(_,i)=>({n:i+1,beneficiary:null}))};g.rounds.push({id:id(),n:closed+1,cycle:1,started:dateNow(),beneficiary:null,done:false,payments:[]});db.groups.push(g);db.active=g.id;log("Création",`Tontine « ${name} » créée`);persist();tab="home";render()}
 function newGroupView(){return `<div class="card"><h2>Créer une tontine</h2><label>Nom de la tontine<input id="gname" placeholder="Ex. Tontine familiale"></label><label>Cotisation par membre (FCFA)<input id="amount" type="number" min="1" value="5000"></label><label>Fréquence<select id="freq"><option value="weekly">Hebdomadaire</option><option value="monthly" selected>Mensuelle</option><option value="custom">Personnalisée</option></select></label><label>Tours déjà clôturés (facultatif)<input id="closedN" type="number" min="0" max="200" value="0"></label><p class="hint">Si la tontine a déjà commencé : le prochain tour sera le n° (clôturés + 1). Les bénéficiaires se saisissent ensuite dans Paramètres.</p><button class="btn full" onclick="createGroup()">Créer la tontine</button></div>`}
 function nav(){let items=[["home","🏠","Accueil"],["tour","🔄","Cotisations"],["members","👥","Membres"],["history","📊","Historique"],["reminders","🔔","Rappels"],["tools","🧰","Outils"],["policy","📜","Policy"],["settings","⚙️","Réglages"]];$("#nav").innerHTML=items.map(x=>`<button class="${tab===x[0]?"active":""}" ${tab===x[0]?'aria-current="page"':""} onclick="go('${x[0]}')"><span aria-hidden="true">${x[1]}</span>${x[2]}</button>`).join("");$("#nav").classList.remove("hidden")}
-function go(t){tab=t;render()}
+function go(t){tab=t;render();try{window.scrollTo({top:0})}catch(e){}}
 function render(){let app=$("#app");if(!db.groups.length){$("#nav").classList.add("hidden");app.innerHTML=undoBar()+`<div class="card"><h2>Bienvenue sur SmartTontine</h2><p class="muted">Créez votre première tontine. Les informations restent sur cet appareil et fonctionnent sans Internet. Connectez GitHub dans Réglages pour synchroniser les données entre appareils.</p></div>${newGroupView()}`;return}
 nav();let g=active(),r=round(g);let paid=nPaid(g,r),all=g.members.length,paidSum=r.payments.reduce((a,p)=>a+p.amount,0),expected=all*g.amount;
 let body="";
@@ -510,7 +554,7 @@ if(tab==="settings"){body=`<div class="card"><h2>🎨 Apparence et affichage</h2
 </select></label><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="qrToggle" ${qrOn()?"checked":""} onchange="setQrOn(this.checked)"> QR code sur les reçus et documents PNG</label><p class="hint">Vos préférences sont enregistrées sur cet appareil et conservées après fermeture de l'application.</p></div>
 <div class="card"><h2>Paramètres de la tontine</h2><label>Nom<input id="cfgname" value="${esc(g.name)}"></label><label>Montant (FCFA)<input id="cfgamount" type="number" min="1" value="${g.amount}"></label><label>Contact / compte de dépôt<input id="deposit" value="${esc(g.deposit)}" placeholder="Nom ou numéro"></label><label>Date limite / règle de paiement<input id="deadline" value="${esc(g.deadline)}" placeholder="Ex. le 5 de chaque mois"></label><label>Échéance du tour en cours (date précise)<input id="roundDue" type="date" value="${esc(r.dueDate||"")}"></label><p class="hint">${autoDue(g,r)?"Laissez vide pour utiliser l'échéance automatique : "+fmtLong(autoDue(g,r))+".":"Renseignez une date pour activer le suivi des retards sur ce tour."} Elle est reportée automatiquement au tour suivant.</p><label>Date de passage prévue du tour en cours (bénéficiaire)<input id="roundPass" type="date" value="${esc((g.plannedDates||{})[r.n]||"")}"></label><p class="hint">Date précise à laquelle le bénéficiaire du tour doit recevoir. Les tours suivants se règlent dans Outils › Passages prévus par tour.</p><label>Lien d’invitation du groupe WhatsApp<input id="grouplink" type="url" value="${esc(g.groupLink)}" placeholder="https://chat.whatsapp.com/..." /></label><p class="hint">Collez ici le lien d’invitation WhatsApp du groupe. Enregistrez les paramètres avant d’utiliser le rappel groupé.</p><button class="btn full" onclick="saveSettings()">Enregistrer les paramètres</button></div>
 ${importedCard(g)}<div class="card"><h2>Gestion des tontines</h2><label>Changer de tontine<select onchange="switchGroup(this.value)">${db.groups.map(x=>`<option value="${x.id}" ${x.id===g.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label><h3>Mes tontines</h3>${db.groups.map(x=>`<div class="row"><div class="grow"><b>${esc(x.name)}</b><small>${x.members.length} membre(s) · ${x.rounds.length} tour(s) · ${money(x.amount)}</small></div>${x.id===g.id?'<span class="pill">Active</span>':''}<button class="btn danger" onclick="deleteGroup('${x.id}')">Supprimer</button></div>`).join("")}${newGroupView()}<button class="btn secondary full" onclick="exportBackup()">⬇️ Exporter la sauvegarde JSON</button><label>Restaurer une sauvegarde JSON<input id="restoreFile" type="file" accept="application/json,.json" onchange="importBackup(event)"></label><button class="btn secondary full" onclick="exportCSV()">Exporter les paiements en CSV</button><button class="btn secondary full" onclick="installApp()">Installer l'application</button><p class="hint">Les données sont stockées localement dans ce navigateur. Exportez régulièrement une sauvegarde vers un autre support.</p></div>
-${githubSyncCard()}${penaltyCard()}${registryCard()}${linksCard()}${backupCard()}${pinCard()}<div class="card"><h2>Sécurité et maintenance</h2><button class="btn danger" onclick="resetAll()">Réinitialiser toutes les données</button><p class="hint">La réinitialisation est définitive si aucune sauvegarde n'a été exportée.</p></div>`}
+${githubSyncCard()}${penaltyCard()}${registryCard()}${linksCard()}${backupCard()}${snapCard()}${pinCard()}<div class="card"><h2>Sécurité et maintenance</h2><button class="btn danger" onclick="resetAll()">Réinitialiser toutes les données</button><p class="hint">La réinitialisation est définitive si aucune sauvegarde n'a été exportée.</p></div>`}
 if(tab==="tools")body=toolsView(g);if(tab==="policy")body=policyView(g);
 app.innerHTML=undoBar()+(tab==="home"?backupBanner():"")+body;if(tab==="policy")initSigPad();makeAccordions();
  if(tab==="settings"){
