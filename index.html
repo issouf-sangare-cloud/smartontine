@@ -684,7 +684,7 @@ function receiptCanvas(p){
  if(ex>0)lines.push(["Cotisation du tour",money(p.amount)],["Avance (report)",money(ex)]);if(p.advance)lines.push(["Origine","Avance du tour précédent"]);
  const refR=`C${cycle}-T${r.n}-${String(p.order).padStart(3,"0")}`,qm=qrMatrix(qrDoc(g,"REÇU DE COTISATION",[["Réf.",refR],["Membre",m.name],["Montant",money(p.amount+ex)],["Tour/Cycle",r.n+"/"+cycle],["Date",dateFR(p.at)]]));
  const F="Arial, Helvetica, sans-serif",acc=docAccent(),dk=hexMix(acc,"#000000",.42),ln=hexMix(acc,"#ffffff",.78),soft=hexMix(acc,"#ffffff",.9),bg=hexMix(acc,"#ffffff",.93),INK="#17201b",MUT="#66736b";
- const RH=56,QRR=190,qs=qm?qrSize(qm,QRR):0,top=188,cardH=222+lines.length*RH+22+(qm?qs+32+26:12),H=Math.max(760,top+cardH+90);
+ const RH=56,QRR=190,qs=qm?qrSize(qm,QRR):0,top=188,cardH=222+lines.length*RH+22+(qm?qs+32+54:12),H=Math.max(760,top+cardH+90);
  const c=document.createElement("canvas");c.width=1000;c.height=H;const x=c.getContext("2d");
  x.fillStyle=bg;x.fillRect(0,0,1000,H);
  fancyBand(x,1000,215,acc);docBrand(x,55,54);
@@ -1563,6 +1563,34 @@ async function passCalCanvas(g){const S=passSchedule(g);
  const rows=S.map(x=>[{v:"T"+x.n,b:true},{v:x.name,b:true},x.done?(x.at?dateFR(x.at).split(" ")[0]:"—"):(x.d?x.d.toLocaleDateString("fr-FR"):"À fixer"),x.done?{v:"Reçu",pill:"ok"}:x.cur?{v:"En cours",pill:"warn"}:""]);
  const blocks=[{t:"table",cols:[{h:"Tour",w:.12,b:true},{h:"Bénéficiaire",w:.4,b:true},{h:"Date",w:.28,al:"r"},{h:"",w:.2,al:"c"}],rows:rows.length?rows:[[{v:"Aucun passage planifié.",c:"#66736b"}]]}];
  return {c:await renderDoc("CALENDRIER DES PASSAGES",`Tontine « ${g.name} » · Cycle ${g.cycle} · Cagnotte ${money(potOf(g))}`,blocks,qrDoc(g,"CALENDRIER DES PASSAGES",[["Cycle",String(g.cycle)],["Passages",String(S.length)]])),name:`Calendrier-passages-${slug(g.name)}.png`,title:"Calendrier des passages"}}
+async function passCalExport(kind){const g=active();
+ if(kind==="wa"){openWA(passCalText(g));return}
+ const d=await passCalCanvas(g);
+ if(kind==="pdf")return pdfExport(d.c,d.name,d.title);
+ const blob=await new Promise(r=>d.c.toBlob(r,"image/png"));if(!blob)return toast("Impossible de créer l'image.");
+ if(kind==="preview"){const b=$("#passCalPreview");if(b)b.innerHTML=`<img alt="Calendrier des passages" style="width:100%;border-radius:10px;border:1px solid var(--line)" src="${d.c.toDataURL("image/png")}"><p class="hint">Appui long sur l'image pour l'enregistrer ou la partager.</p>`;return}
+ const f=new File([blob],d.name,{type:"image/png"});
+ if(kind==="share"){await shareFiles([f],passCalText(g),d.title);return}
+ const a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=d.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("Calendrier PNG téléchargé.")}
+function passCalCard(g){const S=passSchedule(g);return `<div class="card"><h2>📅 Calendrier des passages</h2><p class="hint">Ordre complet des bénéficiaires et leurs dates, à partager avec le groupe (${S.filter(x=>!x.done).length} passage(s) à venir).</p><button class="btn full" onclick="passCalExport('preview')">👁️ Aperçu PNG</button><button class="btn secondary full" onclick="passCalExport('share')">📤 Partager en PNG</button><button class="btn secondary full" onclick="passCalExport('wa')">💬 Envoyer le texte sur WhatsApp</button><button class="btn secondary full" onclick="passCalExport('download')">⬇️ Télécharger en PNG</button><button class="btn secondary full" onclick="passCalExport('pdf')">📄 Calendrier en PDF</button><div id="passCalPreview"></div></div>`}
+function nextPassCard(g){const S=passSchedule(g).filter(x=>!x.done).slice(0,3);if(!S.length)return "";
+ return `<div class="card"><h2>🎁 Prochains passages</h2>${S.map(x=>`<div class="row"><div class="grow"><b>Tour ${x.n} · ${esc(x.name)}</b><small>${x.d?"📅 "+passText(g,x.n,false):"Date non fixée"}${x.cur?" · en cours":""}</small></div><span class="pill">${money(potOf(g))}</span></div>`).join("")}<button class="btn secondary full" onclick="go('tools')">📅 Voir le calendrier complet</button></div>`}
+function passValidation(g){
+ const r=round(g),n0=r?(r.done?r.n+1:r.n):1,pl=g.planned||{},errors=[],warnings=[],seen={};
+ Object.keys(pl).map(Number).filter(n=>n>=n0).sort((a,b)=>a-b).forEach(n=>{
+  const mid=pl[n],m=g.members.find(x=>x.id===mid);
+  if(!m){warnings.push(`Tour ${n} : le membre prévu n'existe plus.`);return}
+  (seen[mid]||(seen[mid]=[])).push(n);
+  const shares=Math.max(1,parseInt(m.shares)||1),remaining=shares-(m.got||0);
+  if(remaining<=0)errors.push(`${m.name} a déjà reçu toutes ses parts mais reste prévu au tour ${n}.`);
+ });
+ Object.entries(seen).forEach(([mid,ns])=>{const m=g.members.find(x=>x.id===mid),remaining=Math.max(0,(parseInt(m.shares)||1)-(m.got||0));if(ns.length>remaining)errors.push(`${m.name} est planifié(e) plusieurs fois (tours ${ns.join(", ")}) pour ${remaining} passage(s) restant(s).`)});
+ const dates=Object.keys(g.plannedDates||{}).map(Number).filter(n=>n>=n0).sort((a,b)=>a-b).map(n=>({n,d:passDate(g,n)})).filter(x=>x.d);
+ for(let i=1;i<dates.length;i++)if(dates[i].d<dates[i-1].d)warnings.push(`La date du tour ${dates[i].n} précède celle du tour ${dates[i-1].n}.`);
+ Object.keys(g.plannedDates||{}).map(Number).filter(n=>n>=n0&&!pl[n]).forEach(n=>warnings.push(`Tour ${n} : une date est fixée sans bénéficiaire.`));
+ if(r&&!r.done&&r.beneficiary){const m=g.members.find(x=>x.id===r.beneficiary);if(m&&m.received)errors.push(`${m.name} a déjà été servi(e) dans ce cycle.`);if(pl[r.n]&&pl[r.n]!==r.beneficiary)warnings.push(`Le bénéficiaire du tour ${r.n} diffère du planning (${(g.members.find(x=>x.id===pl[r.n])||{}).name||"inconnu"}).`)}
+ return {errors:[...new Set(errors)],warnings:[...new Set(warnings)]};
+}
 function passValidationCard(g){
  const v=passValidation(g),n=v.errors.length+v.warnings.length;
  return `<div class="card"><h2>🛡️ Contrôle de cohérence des passages</h2><p class="hint">Vérification des bénéficiaires, des doublons de planification, des membres déjà servis et de l'ordre chronologique des dates.</p>${!n?'<p class="pill">✓ Aucun problème détecté</p>':`${v.errors.map(x=>`<p class="hint" style="color:var(--red)">⛔ ${esc(x)}</p>`).join("")}${v.warnings.map(x=>`<p class="hint" style="color:var(--amber)">⚠️ ${esc(x)}</p>`).join("")}`}</div>`;
