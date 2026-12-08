@@ -2,7 +2,7 @@
 <html lang="fr"><head>
 <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08784b"><meta name="description" content="Gestion hors ligne de tontines : membres, cotisations, tours, reçus et sauvegardes.">
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest" id="mf"><script>(function(){try{if(!/^#[mc]=/.test(location.hash))return;var L=document.getElementById("mf"),b=location.href.split("#")[0].split("?")[0],U=function(p){return new URL(p,b).href};
 function go(ic){if(!ic.length)ic=[{src:U("icon-192.png"),sizes:"192x192",type:"image/png"}];var m={id:b+"?espace-membre",name:"SmartTontine · Espace membre",short_name:"Ma tontine",start_url:location.href,scope:b.replace(/[^\/]*$/,""),display:"standalone",background_color:"#08784b",theme_color:"#08784b",lang:"fr",icons:ic};L.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:"application/manifest+json"}))}
 fetch(U("manifest.webmanifest")).then(function(r){return r.json()}).then(function(j){go((j.icons||[]).map(function(i){return Object.assign({},i,{src:U(i.src)})}))}).catch(function(){go([])});
