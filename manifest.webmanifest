@@ -2,17 +2,20 @@
   "id": "./",
   "name": "SmartTontine",
   "short_name": "SmartTontine",
-  "description": "Gestion des tontines, cotisations, bénéficiaires et reçus.",
+  "description": "Gestion hors ligne de tontines : membres, cotisations, tours, reçus et sauvegardes.",
   "lang": "fr",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "background_color": "#f1f5f1",
+  "theme_color": "#0a3d2a",
   "orientation": "portrait-primary",
-  "background_color": "#f7f6ff",
-  "theme_color": "#6554d9",
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
-    { "src": "./apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
