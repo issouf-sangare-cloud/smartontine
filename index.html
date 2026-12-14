@@ -453,6 +453,57 @@ body[data-theme="dark"] #netBadge{background:#3a2e14;color:#f3bd65;border-color:
 table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{nav,.toast,#netBadge,.undo-bar{display:none!important}body{padding:0!important;background:#fff!important}.card{box-shadow:none!important;break-inside:avoid;border-color:#ccc!important}.btn,.actions,.member-actions{display:none!important}}
+
+/* ===== Refonte 3 : profondeur, hiérarchie des chiffres, lisibilité (CSS uniquement) ===== */
+body:not(#_){--sh:0 1px 2px rgba(10,61,42,.06),0 10px 24px -14px rgba(10,61,42,.22);font-family:"Segoe UI Variable Text","Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+body[data-theme="dark"]:not(#_){--sh:0 1px 2px rgba(0,0,0,.45),0 12px 26px -14px rgba(0,0,0,.75)}
+body:not(#_) main{padding-top:16px}
+/* En-tête : logo en vedette, filet vert et or */
+body:not(#_) header{position:relative;padding-bottom:17px}
+body:not(#_) header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--green) 0 62%,var(--gold) 62% 100%)}
+body:not(#_) .brand-logo{width:48px;height:48px;border-radius:14px;box-shadow:0 4px 12px -4px rgba(10,61,42,.35)}
+body:not(#_) .brand-lockup h1{font-size:1.28rem}
+body:not(#_) .brand-lockup p{font-size:.8rem}
+/* Cartes */
+body:not(#_) .card{border-radius:16px;box-shadow:var(--sh);padding:18px}
+body:not(#_) h2{font-size:1.1rem;font-weight:800;margin-bottom:12px}
+body:not(#_) h3{font-size:.9rem;font-weight:750}
+body:not(#_) h3:not(:first-child){margin-top:20px;padding-top:14px;border-top:1px dashed var(--line)}
+body:not(#_) label{font-weight:600;font-size:.84rem}
+body:not(#_) label>input:not([type=checkbox]):not([type=radio]),body:not(#_) label>select,body:not(#_) label>textarea{margin-top:6px;font-weight:400}
+body:not(#_) .row{padding:12px 0}
+/* Chiffres clés */
+body:not(#_) .stat{border-radius:14px;padding:13px 14px}
+body:not(#_) .stat b{font-size:1.22rem;font-weight:800;line-height:1.2}
+body:not(#_) .stat small{display:block;margin-top:3px;font-size:.76rem;font-weight:600}
+/* Carte principale : la cagnotte est l'élément mémorable */
+body:not(#_) .hero-card{position:relative;overflow:hidden;isolation:isolate;border-radius:22px;padding:22px;box-shadow:0 20px 36px -20px color-mix(in srgb,var(--deep) 85%,#000);background:radial-gradient(90% 120% at 100% 0,color-mix(in srgb,var(--gold) 26%,transparent),transparent 62%),linear-gradient(160deg,color-mix(in srgb,var(--deep) 80%,var(--green)),var(--deep))}
+body:not(#_) .hero-card::before{content:"";position:absolute;z-index:-1;right:-80px;top:-80px;width:260px;height:260px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 22px,rgba(255,255,255,.075) 22px 23px);pointer-events:none}
+body:not(#_) .hero-card h2{font-size:1.35rem;letter-spacing:-.025em;margin-bottom:4px}
+body:not(#_) .hero-card>p:first-of-type{margin:0 0 16px;font-size:.88rem}
+body:not(#_) .hero-card .stat{border-radius:14px;padding:12px 13px}
+body:not(#_) .hero-card .stat b{font-size:1.12rem}
+body:not(#_) .hero-card .grid .stat:first-child b{font-size:1.7rem;letter-spacing:-.03em}
+@media(max-width:599px){body:not(#_) .hero-card .grid .stat:first-child{grid-column:1/-1;padding:15px 16px}}
+body:not(#_) .hero-card .progress{height:10px;margin:6px 0 4px}
+body:not(#_) .hero-card .progress i{background:linear-gradient(90deg,#ffd27a,var(--gold))}
+/* Boutons, pastilles, progression */
+body:not(#_) .btn{border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 12px -8px color-mix(in srgb,var(--green) 80%,transparent)}
+body:not(#_) .btn.secondary,body:not(#_) .btn.danger,body:not(#_) .btn:disabled{box-shadow:none}
+@media(hover:hover){body:not(#_) .btn:not(:disabled):hover{filter:brightness(1.07)}body:not(#_) .actions button:hover,body:not(#_) .seg button:hover{border-color:var(--green)}}
+body:not(#_) .pill{padding:4px 10px;font-size:.76rem}
+body:not(#_) .progress{height:10px}
+body:not(#_) .progress i{background:linear-gradient(90deg,var(--green),color-mix(in srgb,var(--green) 55%,var(--gold)));transition:width .5s ease}
+/* Tableaux */
+body:not(#_) table th{font-size:.76rem;font-weight:700;letter-spacing:.01em}
+body:not(#_) table tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--soft) 45%,transparent)}
+/* Navigation du bas */
+body:not(#_) nav{box-shadow:0 -10px 26px -18px rgba(10,61,42,.45)}
+body:not(#_) nav span{font-size:1.3rem}
+body:not(#_) nav button{font-size:.7rem}
+/* Fenêtres : tiroir depuis le bas sur téléphone */
+@keyframes stSheet{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+@media(max-width:600px){body:not(#_) .mdl{align-items:flex-end;padding:0}body:not(#_) .mdl>.card{max-width:none;margin:0;max-height:92vh;border-radius:22px 22px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom));animation:stSheet .22s ease}}
 </style></head><body>
 <header class="brand-header"><div class="brand-lockup"><img src="./icon-192.png" alt="Logo SmartTontine" class="brand-logo"><div><h1>SmartTontine</h1><p>Ensemble, gérons mieux vos tontines</p></div></div></header>
 <main id="app"></main><nav id="nav" class="hidden"></nav><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="lock" class="lock hidden" role="dialog" aria-modal="true" aria-label="Verrouillage"><div class="card"><h2>🔒 SmartTontine</h2><p class="muted" id="lockMsg">Entrez votre code PIN</p><input id="lockPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" onkeydown="if(event.key==='Enter')tryUnlock()"><button class="btn full" onclick="tryUnlock()">Déverrouiller</button><button class="btn danger full" onclick="forgotPin()">PIN oublié ?</button></div></div>
