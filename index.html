@@ -928,6 +928,46 @@ body:not(#_) details.acc[open]>summary::after{transform:rotate(-135deg)}
 body:not(#_) .member-card{border-radius:16px}
 body:not(#_) input,body:not(#_) select,body:not(#_) textarea{border-radius:12px;min-height:46px}
 body:not(#_) textarea{min-height:90px}
+
+/* ===== Refonte 6 : palette nuancée (vert, or, bleu, violet, corail) ===== */
+:root{--g2:#12467a;--c-blue:#1d5fb4;--c-amber:#a86500;--c-violet:#6a3fa6;--c-coral:#c4452f;--c-teal:#0b7a80}
+body[data-theme="blue"]{--g2:#1769aa}body[data-theme="violet"]{--g2:#4a2a85}body[data-theme="orange"]{--g2:#b85c16}
+body:not([data-theme="blue"]):not([data-theme="violet"]):not([data-theme="orange"]):not([data-theme="dark"]):not(#_){--bg:#f5f6f5;--line:#e0e5e1;background:linear-gradient(180deg,#f9f9f8,#f1f3f1)}
+body:not(#_) header::after{background:linear-gradient(90deg,var(--green) 0 45%,var(--gold) 45% 72%,var(--c-blue) 72% 100%)}
+body:not(#_) .hero-card{background:radial-gradient(90% 120% at 100% 0,color-mix(in srgb,var(--gold) 28%,transparent),transparent 62%),linear-gradient(155deg,var(--deep) 0%,color-mix(in srgb,var(--deep) 50%,var(--g2)) 55%,var(--g2) 100%)}
+body:not(#_) .hero-card .stat{box-shadow:inset 0 3px 0 var(--sa,#ffd27a)}
+body:not(#_) .hero-card .stat:nth-child(1){--sa:#ffd27a}
+body:not(#_) .hero-card .stat:nth-child(2){--sa:#8fe0b4}
+body:not(#_) .hero-card .stat:nth-child(3){--sa:#8cc4ff}
+body:not(#_) .hero-card .stat:nth-child(4){--sa:#cbb5f7}
+body:not(#_) .hero-card .stat:nth-child(n) b{color:var(--sa)}
+body:not(#_) .card:not(.hero-card) .stat{--ac:var(--green);background:color-mix(in srgb,var(--ac) 11%,var(--card));border:1px solid color-mix(in srgb,var(--ac) 22%,var(--line))}
+body:not(#_) .card:not(.hero-card) .stat:nth-child(2){--ac:var(--c-blue)}
+body:not(#_) .card:not(.hero-card) .stat:nth-child(3){--ac:var(--c-amber)}
+body:not(#_) .card:not(.hero-card) .stat:nth-child(4){--ac:var(--c-violet)}
+body:not(#_) .card:not(.hero-card) .stat b{color:color-mix(in srgb,var(--ac) 80%,var(--ink))}
+body:not(#_) .ring .pd{fill:var(--green)}
+body:not(#_) .ring .pa{stroke:var(--green)}
+body:not(#_) .ring .rn{fill:var(--deep)}
+body:not(#_) .legend .d.ok,body[data-theme="dark"]:not(#_) .legend .d.ok{background:var(--green);border-color:var(--green)}
+body:not(#_) nav button{--ac:var(--green)}
+body:not(#_) nav button:nth-child(2){--ac:var(--c-amber)}
+body:not(#_) nav button:nth-child(3){--ac:var(--c-blue)}
+body:not(#_) nav button:nth-child(4){--ac:var(--c-violet)}
+body:not(#_) nav button.active{background:color-mix(in srgb,var(--ac) 14%,transparent);color:color-mix(in srgb,var(--ac) 80%,var(--ink))}
+body:not(#_) .moregrid button{--ac:var(--green);background:color-mix(in srgb,var(--ac) 9%,var(--card));border-color:color-mix(in srgb,var(--ac) 30%,var(--line));color:var(--ink)}
+body:not(#_) .moregrid button:nth-child(1){--ac:var(--c-blue)}
+body:not(#_) .moregrid button:nth-child(2){--ac:var(--c-amber)}
+body:not(#_) .moregrid button:nth-child(3){--ac:var(--c-teal)}
+body:not(#_) .moregrid button:nth-child(4){--ac:var(--c-violet)}
+body:not(#_) .moregrid button:nth-child(5){--ac:#4b5a6a}
+body:not(#_) .moregrid button svg{color:var(--ac)}
+body:not(#_) .moregrid button.on{background:color-mix(in srgb,var(--ac) 18%,var(--card));border-color:var(--ac);color:var(--ink)}
+body:not(#_) .av{--ac:var(--green);background:color-mix(in srgb,var(--ac) 16%,var(--card));color:color-mix(in srgb,var(--ac) 82%,var(--ink))}
+body:not(#_) .row:nth-child(5n+2) .av{--ac:var(--c-blue)}
+body:not(#_) .row:nth-child(5n+3) .av{--ac:var(--c-amber)}
+body:not(#_) .row:nth-child(5n+4) .av{--ac:var(--c-violet)}
+body:not(#_) .row:nth-child(5n) .av{--ac:var(--c-coral)}
 </style></head><body>
 <header class="brand-header"><div class="brand-lockup"><img src="./icon-192.png" alt="Logo SmartTontine" class="brand-logo"><div><h1>SmartTontine</h1><p>Ensemble, gérons mieux vos tontines</p></div></div></header>
 <main id="app"></main><nav id="nav" class="hidden"></nav><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="lock" class="lock hidden" role="dialog" aria-modal="true" aria-label="Verrouillage"><div class="card"><h2>🔒 SmartTontine</h2><p class="muted" id="lockMsg">Entrez votre code PIN</p><input id="lockPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" onkeydown="if(event.key==='Enter')tryUnlock()"><button class="btn full" onclick="tryUnlock()">Déverrouiller</button><button class="btn danger full" onclick="forgotPin()">PIN oublié ?</button></div></div>
@@ -987,7 +1027,7 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
 function createGroup(){let name=$("#gname").value.trim(),amount=Number($("#amount").value),freq=$("#freq").value,closed=Math.max(0,Math.min(200,Math.floor(Number($("#closedN")?.value)||0)));if(!name||amount<=0)return toast("Renseignez un nom et un montant valide.");let g={id:id(),name,amount,freq,deposit:"",deadline:"",groupLink:"",members:[],cycle:1,rounds:[],created:dateNow(),importedTours:closed,imported:Array.from({length:closed},(_,i)=>({n:i+1,beneficiary:null}))};g.rounds.push({id:id(),n:closed+1,cycle:1,started:dateNow(),beneficiary:null,done:false,payments:[]});db.groups.push(g);db.active=g.id;log("Création",`Tontine « ${name} » créée`);persist();tab="home";render()}
 function newGroupView(){return `<div class="card"><h2>Créer une tontine</h2><label>Nom de la tontine<input id="gname" placeholder="Ex. Tontine familiale"></label><label>Cotisation par membre (FCFA)<input id="amount" type="number" min="1" value="5000"></label><label>Fréquence<select id="freq"><option value="weekly">Hebdomadaire</option><option value="monthly" selected>Mensuelle</option><option value="custom">Personnalisée</option></select></label><label>Tours déjà clôturés (facultatif)<input id="closedN" type="number" min="0" max="200" value="0"></label><p class="hint">Si la tontine a déjà commencé : le prochain tour sera le n° (clôturés + 1). Les bénéficiaires se saisissent ensuite dans Paramètres.</p><button class="btn full" onclick="createGroup()">Créer la tontine</button></div>`}
 const NAVI=(()=>{const f=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">'+p+'</svg>';return{home:f('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),tour:f('<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'),members:f('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/>'),history:f('<path d="M5 20V10M12 20V4M19 20v-7"/>'),reminders:f('<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>'),tools:f('<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>'),policy:f('<path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/>'),settings:f('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>')}})();
-function ringSvg(g,r){const ms=g.members,n=ms.length;if(!n||n>40)return"";const R=84,c=110,dr=n>20?6:n>14?8:11;let d="",p=0;ms.forEach((m,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,x=(c+R*Math.cos(a)).toFixed(1),y=(c+R*Math.sin(a)).toFixed(1),ok=isPaid(g,r,m.id);if(ok){p++;d+=`<circle cx="${x}" cy="${y}" r="${dr}" fill="#0a7a4b"/>`;if(dr>=10)d+=`<path d="M${x-4} ${y}l3 3 5-6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`}else d+=`<circle class="re" cx="${x}" cy="${y}" r="${dr-1}" stroke-width="2"/>`;if(m.id===r.beneficiary)d+=`<circle cx="${x}" cy="${y}" r="${dr+5}" fill="none" stroke="#f2a81d" stroke-width="3.5"/>`});const L=2*Math.PI*R;return`<svg class="ring" viewBox="0 0 220 220" role="img" aria-label="${p} membre(s) sur ${n} ont cotisé ce tour"><circle class="rt" cx="110" cy="110" r="${R}" fill="none" stroke-width="4"/><circle cx="110" cy="110" r="${R}" fill="none" stroke="#0a7a4b" stroke-width="4" stroke-dasharray="${(L*p/n).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 110 110)"/>${d}<text class="rl" x="110" y="96" text-anchor="middle" font-size="12" font-weight="700">Tour ${r.n}</text><text class="rn" x="110" y="128" text-anchor="middle" font-size="32" font-weight="800" letter-spacing="-1">${p}/${n}</text><text class="rl" x="110" y="147" text-anchor="middle" font-size="12" font-weight="700">ont cotisé</text></svg>`}
+function ringSvg(g,r){const ms=g.members,n=ms.length;if(!n||n>40)return"";const R=84,c=110,dr=n>20?6:n>14?8:11;let d="",p=0;ms.forEach((m,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,x=(c+R*Math.cos(a)).toFixed(1),y=(c+R*Math.sin(a)).toFixed(1),ok=isPaid(g,r,m.id);if(ok){p++;d+=`<circle cx="${x}" cy="${y}" r="${dr}" class="pd"/>`;if(dr>=10)d+=`<path d="M${x-4} ${y}l3 3 5-6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`}else d+=`<circle class="re" cx="${x}" cy="${y}" r="${dr-1}" stroke-width="2"/>`;if(m.id===r.beneficiary)d+=`<circle cx="${x}" cy="${y}" r="${dr+5}" fill="none" stroke="#f2a81d" stroke-width="3.5"/>`});const L=2*Math.PI*R;return`<svg class="ring" viewBox="0 0 220 220" role="img" aria-label="${p} membre(s) sur ${n} ont cotisé ce tour"><circle class="rt" cx="110" cy="110" r="${R}" fill="none" stroke-width="4"/><circle cx="110" cy="110" r="${R}" fill="none" class="pa" stroke-width="4" stroke-dasharray="${(L*p/n).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 110 110)"/>${d}<text class="rl" x="110" y="96" text-anchor="middle" font-size="12" font-weight="700">Tour ${r.n}</text><text class="rn" x="110" y="128" text-anchor="middle" font-size="32" font-weight="800" letter-spacing="-1">${p}/${n}</text><text class="rl" x="110" y="147" text-anchor="middle" font-size="12" font-weight="700">ont cotisé</text></svg>`}
 const MOREI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>';
 function nav(){const main=[["home",NAVI.home,"Accueil"],["tour",NAVI.tour,"Cotisations"],["members",NAVI.members,"Membres"]],inMore=!main.some(x=>x[0]===tab);$("#nav").innerHTML=main.map(x=>`<button class="${tab===x[0]?"active":""}" ${tab===x[0]?'aria-current="page"':""} onclick="go('${x[0]}')"><span aria-hidden="true">${x[1]}</span>${x[2]}</button>`).join("")+`<button class="${inMore?"active":""}" ${inMore?'aria-current="page"':""} aria-haspopup="dialog" onclick="openMore()"><span aria-hidden="true">${MOREI}</span>Plus</button>`;$("#nav").classList.remove("hidden")}
 function go(t){tab=t;render();try{window.scrollTo({top:0})}catch(e){}}
