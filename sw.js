@@ -1,4 +1,4 @@
-const CACHE_NAME = "smarttontine-v1";
+const CACHE_NAME = "smarttontine-v2";
 const APP_FILES = [
   "./",
   "./index.html",
