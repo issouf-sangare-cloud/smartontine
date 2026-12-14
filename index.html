@@ -762,6 +762,124 @@ body:not([data-theme="dark"]) a{color:#0a7a4b}
  body:not([data-theme="dark"]) *,body:not([data-theme="dark"]) *:before,body:not([data-theme="dark"]) *:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 
+
+/* ===== Design de référence SmartTontine : Manrope, vert forêt et or ===== */
+body:not([data-theme="dark"]){
+ --bg:#f1f5f1;--card:#ffffff;--field:#ffffff;--ink:#14231b;--muted:#55645a;
+ --green:#0a7a4b;--deep:#0a3d2a;--on:#ffffff;--soft:#e3f2e9;--line:#d9e3dc;
+ --gold:#f2a81d;--red:#b3261e;--redsoft:#fbe9e7;--amber:#8a5700;--ambsoft:#fdf0d5;
+ font-family:'Manrope',system-ui,-apple-system,sans-serif;
+ background:#f1f5f1;color:#14231b;
+}
+body:not([data-theme="dark"]) *{font-family:'Manrope',system-ui,-apple-system,sans-serif}
+body:not([data-theme="dark"]) header.brand-header,
+body:not([data-theme="dark"]) header{
+ background:#f1f5f1;color:#14231b;border:0;border-bottom:1px solid #d9e3dc;
+ box-shadow:none;position:relative;
+}
+body:not([data-theme="dark"]) header:after{
+ content:"";position:absolute;left:20px;right:20px;bottom:0;height:2px;
+ background:linear-gradient(90deg,#0a7a4b 0 72%,#f2a81d 72% 100%);
+}
+body:not([data-theme="dark"]) .brand-logo{border-radius:12px;background:#0a3d2a;box-shadow:none}
+body:not([data-theme="dark"]) .brand-lockup h1{font-size:1.08rem;font-weight:800;letter-spacing:-.025em;color:#14231b}
+body:not([data-theme="dark"]) .brand-lockup p{color:#55645a;opacity:1}
+body:not([data-theme="dark"]) main{background:#f1f5f1}
+body:not([data-theme="dark"]) .card,
+body:not([data-theme="dark"]) details.acc,
+body:not([data-theme="dark"]) details.mrow,
+body:not([data-theme="dark"]) details.member-card{
+ background:#fff;color:#14231b;border:1px solid #d9e3dc;border-radius:20px;
+ box-shadow:0 2px 8px rgba(10,61,42,.035);
+}
+body:not([data-theme="dark"]) h2,
+body:not([data-theme="dark"]) h3,
+body:not([data-theme="dark"]) strong,
+body:not([data-theme="dark"]) b{color:#14231b}
+body:not([data-theme="dark"]) .muted,
+body:not([data-theme="dark"]) .hint,
+body:not([data-theme="dark"]) label,
+body:not([data-theme="dark"]) small{color:#55645a}
+body:not([data-theme="dark"]) .hero-card{
+ background:#0a3d2a;color:#fff;border:0;border-radius:22px;
+ box-shadow:none;position:relative;overflow:hidden;
+}
+body:not([data-theme="dark"]) .hero-card:before{
+ content:"";position:absolute;width:220px;height:220px;border:1px solid rgba(255,255,255,.07);
+ border-radius:50%;right:-90px;top:-115px;pointer-events:none;
+ box-shadow:0 0 0 25px rgba(255,255,255,.025),0 0 0 55px rgba(255,255,255,.02);
+}
+body:not([data-theme="dark"]) .hero-card h2,
+body:not([data-theme="dark"]) .hero-card h3,
+body:not([data-theme="dark"]) .hero-card b{color:#fff}
+body:not([data-theme="dark"]) .hero-card .muted,
+body:not([data-theme="dark"]) .hero-card .hint,
+body:not([data-theme="dark"]) .hero-card small{color:#cfe4d8}
+body:not([data-theme="dark"]) .hero-card .stat{
+ background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);
+ border-radius:14px;box-shadow:none;
+}
+body:not([data-theme="dark"]) .hero-card .stat b{color:#fff}
+body:not([data-theme="dark"]) .stat{
+ background:#fff;border:1px solid #d9e3dc;border-radius:16px;
+ box-shadow:none;
+}
+body:not([data-theme="dark"]) .stat b{color:#0a7a4b}
+body:not([data-theme="dark"]) input,
+body:not([data-theme="dark"]) select,
+body:not([data-theme="dark"]) textarea{
+ background:#fff;color:#14231b;border:1px solid #cfdcd3;border-radius:12px;
+ box-shadow:none;color-scheme:light;
+}
+body:not([data-theme="dark"]) input:focus,
+body:not([data-theme="dark"]) select:focus,
+body:not([data-theme="dark"]) textarea:focus{
+ outline:3px solid rgba(10,122,75,.12);border-color:#0a7a4b;
+}
+body:not([data-theme="dark"]) .btn{
+ background:#0a7a4b;color:#fff;border:1px solid #0a7a4b;border-radius:14px;
+ font-weight:800;box-shadow:none;
+}
+body:not([data-theme="dark"]) .btn.secondary{
+ background:#e3f2e9;color:#0a3d2a;border-color:#d9e3dc;box-shadow:none;
+}
+body:not([data-theme="dark"]) .btn.danger{
+ background:#fbe9e7;color:#9b211b;border-color:#f2ceca;
+}
+body:not([data-theme="dark"]) .pill{border-radius:20px;font-weight:800}
+body:not([data-theme="dark"]) .pill,
+body:not([data-theme="dark"]) .pill.paid{background:#e3f2e9;color:#075c38}
+body:not([data-theme="dark"]) .pill.pending{background:#fdf0d5;color:#6b4300}
+body:not([data-theme="dark"]) .pill.late{background:#fbe9e7;color:#9b211b}
+body:not([data-theme="dark"]) .progress{background:#dbe6de;border-radius:99px}
+body:not([data-theme="dark"]) .progress i{background:#f2a81d;border-radius:99px}
+body:not([data-theme="dark"]) table{border-color:#d9e3dc}
+body:not([data-theme="dark"]) table th{background:#f1f5f1;color:#425349}
+body:not([data-theme="dark"]) table td{color:#26372d;border-color:#e3ebe5}
+body:not([data-theme="dark"]) table tbody tr:nth-child(even) td{background:#f8faf8}
+body:not([data-theme="dark"]) .actions button,
+body:not([data-theme="dark"]) .seg button{
+ background:#fff;color:#405248;border:1px solid #d9e3dc;border-radius:11px;
+}
+body:not([data-theme="dark"]) .seg button.on{
+ background:#e3f2e9;color:#0a7a4b;border-color:#b9d7c4;
+}
+body:not([data-theme="dark"]) nav{
+ background:#fff;border-top:1px solid #d9e3dc;box-shadow:0 -5px 20px rgba(10,61,42,.045);
+ padding-bottom:calc(8px + env(safe-area-inset-bottom));
+}
+body:not([data-theme="dark"]) nav button{color:#55645a;border-radius:14px;font-weight:700}
+body:not([data-theme="dark"]) nav button.active{background:#e3f2e9;color:#0a7a4b}
+body:not([data-theme="dark"]) .mdl .card,
+body:not([data-theme="dark"]) .lock .card{border-radius:22px}
+body:not([data-theme="dark"]) .toast{background:#0a3d2a;color:#fff;border-radius:14px}
+@media(max-width:480px){
+ body:not([data-theme="dark"]) main{padding:10px 12px 22px}
+ body:not([data-theme="dark"]) .card{padding:16px;margin:9px 0;border-radius:19px}
+ body:not([data-theme="dark"]) .hero-card{padding:18px}
+ body:not([data-theme="dark"]) nav button{font-size:.68rem}
+}
+/* Le mode sombre conserve sa palette dédiée. */
 </style></head><body>
 <header class="brand-header"><div class="brand-lockup"><img src="./icon-192.png" alt="Logo SmartTontine" class="brand-logo"><div><h1>SmartTontine</h1><p>Ensemble, gérons mieux vos tontines</p></div></div></header>
 <main id="app"></main><nav id="nav" class="hidden"></nav><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="lock" class="lock hidden" role="dialog" aria-modal="true" aria-label="Verrouillage"><div class="card"><h2>🔒 SmartTontine</h2><p class="muted" id="lockMsg">Entrez votre code PIN</p><input id="lockPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" onkeydown="if(event.key==='Enter')tryUnlock()"><button class="btn full" onclick="tryUnlock()">Déverrouiller</button><button class="btn danger full" onclick="forgotPin()">PIN oublié ?</button></div></div>
@@ -2476,126 +2594,7 @@ function portalReceiptPng(d){const c=portalReceiptCanvas(d),a=document.createEle
 function portalReceiptPdf(d){
  const w=window.open("","_blank");if(!w)return toast("Autorisez les fenêtres surgissantes pour créer le PDF.");
  const c=portalReceiptCanvas(d),src=c.toDataURL("image/png");
- w.document.write('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Relevé SmartTontine</title><style>@page{size:A4;margin:10mm}body{margin:0}img{width:100%;height:auto}button{padding:10px 18px;margin:12px}@media print{button{display:none}}
-/* ===== Design de référence SmartTontine : Manrope, vert forêt et or ===== */
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
-body:not([data-theme="dark"]){
- --bg:#f1f5f1;--card:#ffffff;--field:#ffffff;--ink:#14231b;--muted:#55645a;
- --green:#0a7a4b;--deep:#0a3d2a;--on:#ffffff;--soft:#e3f2e9;--line:#d9e3dc;
- --gold:#f2a81d;--red:#b3261e;--redsoft:#fbe9e7;--amber:#8a5700;--ambsoft:#fdf0d5;
- font-family:'Manrope',system-ui,-apple-system,sans-serif;
- background:#f1f5f1;color:#14231b;
-}
-body:not([data-theme="dark"]) *{font-family:'Manrope',system-ui,-apple-system,sans-serif}
-body:not([data-theme="dark"]) header.brand-header,
-body:not([data-theme="dark"]) header{
- background:#f1f5f1;color:#14231b;border:0;border-bottom:1px solid #d9e3dc;
- box-shadow:none;position:relative;
-}
-body:not([data-theme="dark"]) header:after{
- content:"";position:absolute;left:20px;right:20px;bottom:0;height:2px;
- background:linear-gradient(90deg,#0a7a4b 0 72%,#f2a81d 72% 100%);
-}
-body:not([data-theme="dark"]) .brand-logo{border-radius:12px;background:#0a3d2a;box-shadow:none}
-body:not([data-theme="dark"]) .brand-lockup h1{font-size:1.08rem;font-weight:800;letter-spacing:-.025em;color:#14231b}
-body:not([data-theme="dark"]) .brand-lockup p{color:#55645a;opacity:1}
-body:not([data-theme="dark"]) main{background:#f1f5f1}
-body:not([data-theme="dark"]) .card,
-body:not([data-theme="dark"]) details.acc,
-body:not([data-theme="dark"]) details.mrow,
-body:not([data-theme="dark"]) details.member-card{
- background:#fff;color:#14231b;border:1px solid #d9e3dc;border-radius:20px;
- box-shadow:0 2px 8px rgba(10,61,42,.035);
-}
-body:not([data-theme="dark"]) h2,
-body:not([data-theme="dark"]) h3,
-body:not([data-theme="dark"]) strong,
-body:not([data-theme="dark"]) b{color:#14231b}
-body:not([data-theme="dark"]) .muted,
-body:not([data-theme="dark"]) .hint,
-body:not([data-theme="dark"]) label,
-body:not([data-theme="dark"]) small{color:#55645a}
-body:not([data-theme="dark"]) .hero-card{
- background:#0a3d2a;color:#fff;border:0;border-radius:22px;
- box-shadow:none;position:relative;overflow:hidden;
-}
-body:not([data-theme="dark"]) .hero-card:before{
- content:"";position:absolute;width:220px;height:220px;border:1px solid rgba(255,255,255,.07);
- border-radius:50%;right:-90px;top:-115px;pointer-events:none;
- box-shadow:0 0 0 25px rgba(255,255,255,.025),0 0 0 55px rgba(255,255,255,.02);
-}
-body:not([data-theme="dark"]) .hero-card h2,
-body:not([data-theme="dark"]) .hero-card h3,
-body:not([data-theme="dark"]) .hero-card b{color:#fff}
-body:not([data-theme="dark"]) .hero-card .muted,
-body:not([data-theme="dark"]) .hero-card .hint,
-body:not([data-theme="dark"]) .hero-card small{color:#cfe4d8}
-body:not([data-theme="dark"]) .hero-card .stat{
- background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);
- border-radius:14px;box-shadow:none;
-}
-body:not([data-theme="dark"]) .hero-card .stat b{color:#fff}
-body:not([data-theme="dark"]) .stat{
- background:#fff;border:1px solid #d9e3dc;border-radius:16px;
- box-shadow:none;
-}
-body:not([data-theme="dark"]) .stat b{color:#0a7a4b}
-body:not([data-theme="dark"]) input,
-body:not([data-theme="dark"]) select,
-body:not([data-theme="dark"]) textarea{
- background:#fff;color:#14231b;border:1px solid #cfdcd3;border-radius:12px;
- box-shadow:none;color-scheme:light;
-}
-body:not([data-theme="dark"]) input:focus,
-body:not([data-theme="dark"]) select:focus,
-body:not([data-theme="dark"]) textarea:focus{
- outline:3px solid rgba(10,122,75,.12);border-color:#0a7a4b;
-}
-body:not([data-theme="dark"]) .btn{
- background:#0a7a4b;color:#fff;border:1px solid #0a7a4b;border-radius:14px;
- font-weight:800;box-shadow:none;
-}
-body:not([data-theme="dark"]) .btn.secondary{
- background:#e3f2e9;color:#0a3d2a;border-color:#d9e3dc;box-shadow:none;
-}
-body:not([data-theme="dark"]) .btn.danger{
- background:#fbe9e7;color:#9b211b;border-color:#f2ceca;
-}
-body:not([data-theme="dark"]) .pill{border-radius:20px;font-weight:800}
-body:not([data-theme="dark"]) .pill,
-body:not([data-theme="dark"]) .pill.paid{background:#e3f2e9;color:#075c38}
-body:not([data-theme="dark"]) .pill.pending{background:#fdf0d5;color:#6b4300}
-body:not([data-theme="dark"]) .pill.late{background:#fbe9e7;color:#9b211b}
-body:not([data-theme="dark"]) .progress{background:#dbe6de;border-radius:99px}
-body:not([data-theme="dark"]) .progress i{background:#f2a81d;border-radius:99px}
-body:not([data-theme="dark"]) table{border-color:#d9e3dc}
-body:not([data-theme="dark"]) table th{background:#f1f5f1;color:#425349}
-body:not([data-theme="dark"]) table td{color:#26372d;border-color:#e3ebe5}
-body:not([data-theme="dark"]) table tbody tr:nth-child(even) td{background:#f8faf8}
-body:not([data-theme="dark"]) .actions button,
-body:not([data-theme="dark"]) .seg button{
- background:#fff;color:#405248;border:1px solid #d9e3dc;border-radius:11px;
-}
-body:not([data-theme="dark"]) .seg button.on{
- background:#e3f2e9;color:#0a7a4b;border-color:#b9d7c4;
-}
-body:not([data-theme="dark"]) nav{
- background:#fff;border-top:1px solid #d9e3dc;box-shadow:0 -5px 20px rgba(10,61,42,.045);
- padding-bottom:calc(8px + env(safe-area-inset-bottom));
-}
-body:not([data-theme="dark"]) nav button{color:#55645a;border-radius:14px;font-weight:700}
-body:not([data-theme="dark"]) nav button.active{background:#e3f2e9;color:#0a7a4b}
-body:not([data-theme="dark"]) .mdl .card,
-body:not([data-theme="dark"]) .lock .card{border-radius:22px}
-body:not([data-theme="dark"]) .toast{background:#0a3d2a;color:#fff;border-radius:14px}
-@media(max-width:480px){
- body:not([data-theme="dark"]) main{padding:10px 12px 22px}
- body:not([data-theme="dark"]) .card{padding:16px;margin:9px 0;border-radius:19px}
- body:not([data-theme="dark"]) .hero-card{padding:18px}
- body:not([data-theme="dark"]) nav button{font-size:.68rem}
-}
-/* Le mode sombre conserve sa palette dédiée. */
-</style><button onclick="print()">Imprimer / Enregistrer en PDF</button><img src="'+src+'" alt="Relevé SmartTontine"></html>');w.document.close();
+ w.document.write('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Relevé SmartTontine</title><style>@page{size:A4;margin:10mm}body{margin:0}img{width:100%;height:auto}button{padding:10px 18px;margin:12px}@media print{button{display:none}}</style><button onclick="print()">Imprimer / Enregistrer en PDF</button><img src="'+src+'" alt="Relevé SmartTontine"></html>');w.document.close();
 }
 function portalCard(g){const base=siteBase();
  return `<div class="card"><h2>🔗 Espaces membres</h2><p class="muted">Partagez un relevé individuel en lecture seule. La date de passage configurée est affichée automatiquement dans le nouvel espace membre. Après toute modification de date, générez et renvoyez le lien pour actualiser l'espace déjà partagé.</p>${base?"":`<p class="hint" style="color:var(--amber)">⚠️ Adresse publique inconnue. Renseignez-la dans Réglages › Liens et vérification.</p>`}<p class="hint">Les relevés partagés ne sont pas synchronisés en direct. Ne partagez que les informations destinées au membre concerné.</p><button class="btn full" onclick="portalBulkOpen()">📨 Envoyer tous les relevés sur WhatsApp</button>${g.members.map(m=>`<div class="row"><div class="grow"><b>${esc(m.name)}</b><small>${m.phone?esc(m.phone):"Pas de numéro"}</small></div><button class="btn secondary" onclick="portalShare('${m.id}')">🔗 Relevé / QR</button></div>`).join("")}</div>`}

@@ -1,9 +1,11 @@
-const CACHE_NAME = "smarttontine-v2";
+const CACHE_NAME = "smarttontine-v3-fixed";
 const APP_FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon-192.png",
+  "./icon-maskable-192.png",
+  "./icon-512.png",
   "./apple-touch-icon.png"
 ];
 
@@ -32,8 +34,10 @@ self.addEventListener("fetch", event => {
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).then(response => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
+        }
         return response;
       }).catch(() => caches.match("./index.html"))
     );
