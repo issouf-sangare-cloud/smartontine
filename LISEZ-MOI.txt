@@ -1,22 +1,42 @@
-SMARTTONTINE — VERSION CORRIGÉE POUR GITHUB PAGES
+SMARTTONTINE : INSTALLATION SUR GITHUB PAGES
 
-CONTENU
-- index.html : application complète. L'erreur JavaScript qui bloquait le démarrage a été corrigée.
-- manifest.webmanifest : installation PWA.
-- sw.js : cache hors ligne, cache versionné pour remplacer l'ancienne version.
-- icon-192.png, icon-maskable-192.png, icon-512.png, apple-touch-icon.png : icônes PNG valides.
-- .nojekyll : désactive le traitement Jekyll.
-- data/.gitkeep : dossier réservé au fichier de synchronisation.
+FICHIERS A DEPOSER A LA RACINE DU DEPOT (issouf-sangare-cloud/smartontine)
+- index.html : application complete
+- manifest.webmanifest : installation sur l'ecran d'accueil (PWA)
+- sw.js : cache hors ligne (version v3)
+- icon-192.png, icon-512.png, apple-touch-icon.png : icones
+- icon-maskable-192.png, icon-maskable-512.png : icones adaptatives Android
+- .nojekyll : desactive le traitement Jekyll
+- data/.gitkeep : dossier reserve au fichier de synchronisation
+- Manrope.woff2 (FACULTATIF) : police du design. A telecharger gratuitement
+  sur Google Fonts et a deposer a la racine. Sans elle, le site utilise la
+  police du telephone, sans aucune erreur.
 
 INSTALLATION
-1. Décompresser l'archive.
-2. Téléverser TOUS les fichiers et le dossier data à la racine du dépôt issouf-sangare-cloud/smartontine.
-3. Remplacer index.html, manifest.webmanifest et sw.js.
-4. Dans GitHub > Settings > Pages, vérifier la branche main et le dossier /(root).
-5. Attendre la publication puis ouvrir https://issouf-sangare-cloud.github.io/smartontine/.
+1. Televerser tous les fichiers (et le dossier data) a la racine du depot.
+2. Accepter le remplacement de index.html, manifest.webmanifest et sw.js.
+3. Settings > Pages : branche main, dossier /(root).
+4. Ouvrir https://issouf-sangare-cloud.github.io/smartontine/ puis actualiser.
+   Si l'ancien ecran reste affiche, fermer l'onglet et le raccourci installe,
+   puis rouvrir. Si l'ancienne icone (anneau) reste, desinstaller puis
+   reinstaller le raccourci.
 
-IMPORTANT
-- Cette correction répare une erreur de syntaxe JavaScript : les styles de présentation avaient été insérés dans le code de génération du reçu PDF. Les styles sont maintenant dans la feuille CSS et les six scripts intégrés passent la vérification de syntaxe.
-- Le service worker utilise un nouveau nom de cache afin de remplacer l'ancienne version.
-- L'application utilise le stockage local et la synchronisation GitHub configurée dans ses Réglages. Le jeton GitHub ne doit jamais être placé dans le code ni dans le dépôt.
-- Après mise à jour, si l'ancien écran reste affiché, fermer l'onglet et le raccourci installé, puis rouvrir le site. Au besoin, effacer les données du site dans les paramètres du navigateur.
+DONNEES
+- Les donnees sont enregistrees dans le navigateur de l'appareil et
+  fonctionnent hors ligne. Faire regulierement une sauvegarde JSON.
+
+SYNCHRONISATION GITHUB (Reglages > Synchronisation GitHub)
+- Proprietaire : issouf-sangare-cloud ; Depot : smartontine ; Branche : main
+- Fichier : data/smarttontine.enc.json
+- Jeton : "Fine-grained personal access token" limite au depot smartontine,
+  Contents = Read and write, Metadata = Read-only.
+- Phrase secrete : au moins 12 caracteres, identique sur chaque appareil
+  administrateur. Les donnees sont chiffrees avant l'envoi.
+- Le depot etant public, le fichier chiffre peut etre telecharge : protegez
+  la phrase secrete.
+- Ne jamais placer le jeton dans le code ni dans le depot.
+- Les liens d'espace membre sont des releves en lecture seule : en generer
+  un nouveau apres chaque modification.
+
+NOTE : aucune configuration Supabase n'est necessaire. Les anciens fichiers
+README / LISEZ-MOI / README-INSTALLATION sont remplaces par celui-ci.
